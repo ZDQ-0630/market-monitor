@@ -15,12 +15,65 @@ import json
 import logging
 import math
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import yaml
 
 from . import fetch, indicators, report, rules
 
 ROOT = Path(__file__).resolve().parents[1]
+NY = ZoneInfo("America/New_York")
+US_CLOSE_DONE = (16, 15)  # 美东 16:15 之后才把当天的日线当作已收盘
+
+
+def sgt_date(now: dt.datetime) -> str:
+    """运行时刻对应的新加坡日期（报告和快照都按这个日期命名）。"""
+    return (now.astimezone(dt.timezone.utc) + dt.timedelta(hours=8)).strftime("%Y-%m-%d")
+
+
+def drop_unfinished_bar(s, now: dt.datetime):
+    """美股当天还没收盘时（例如 GitHub 定时严重延迟到美股交易时段），丢掉当天未完成的日线，
+    避免把盘中价格当成收盘价写进快照和规则判断。"""
+    if s is None or len(s) == 0:
+        return s
+    ny = now.astimezone(NY)
+    if s.index[-1].date() == ny.date() and (ny.hour, ny.minute) < US_CLOSE_DONE:
+        return s.iloc[:-1]
+    return s
+
+
+def ran_today(root: Path, now: dt.datetime) -> bool:
+    """今天（新加坡日期）是否已经有一次完整的运行。上一次有数据缺失时返回 False，让备用定时补跑。"""
+    p = root / "reports/latest.json"
+    if not p.exists():
+        return False
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return d.get("run_date_sgt") == sgt_date(now) and not any(
+        "缺失" in str(i) for i in (d.get("data_issues") or []))
+
+
+def _same_day_duplicate(snap: Path, row: dict, run_date: str) -> bool:
+    """同一新加坡日期内重跑、快照内容和上一行完全相同时，不再追加（避免同日重复行）。"""
+    if not snap.exists():
+        return False
+    with snap.open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if not rows:
+        return False
+    last = rows[-1]
+    try:
+        last_at = dt.datetime.strptime(last["run_at_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+    except (KeyError, TypeError, ValueError):
+        return False
+    if sgt_date(last_at) != run_date:
+        return False
+    norm = lambda v: "" if v is None else str(v)  # noqa: E731
+    same = all(norm(v) == (last.get(k) or "") for k, v in row.items() if k != "run_at_utc")
+    no_extra = all(not last.get(k) for k in last if k not in row and k != "run_at_utc")
+    return same and no_extra
 
 
 def _clean(o):
@@ -35,8 +88,15 @@ def _clean(o):
 
 def run(root: Path = ROOT, fetcher=fetch.fetch_all, now: dt.datetime | None = None) -> dict:
     now = now or dt.datetime.now(dt.timezone.utc)
+    run_date = sgt_date(now)  # 以新加坡日期命名
     cfg = yaml.safe_load((root / "config/ips.yaml").read_text(encoding="utf-8"))
     fred, prices, issues = fetcher(cfg)
+    prices = {t: drop_unfinished_bar(s, now) for t, s in prices.items()}
+    latest_p = root / "reports/latest.json"
+    try:
+        prev = json.loads(latest_p.read_text(encoding="utf-8")) if latest_p.exists() else {}
+    except (OSError, ValueError):
+        prev = {}
 
     ma_m = cfg["two_key"]["ma_months"]
     px = {}
@@ -72,16 +132,20 @@ def run(root: Path = ROOT, fetcher=fetch.fetch_all, now: dt.datetime | None = No
     state = json.loads(state_p.read_text()) if state_p.exists() else {}
     last_data_date = max((p["as_of"] for p in px.values()), default=None)
     if state.get("last_data_date") == last_data_date:
-        issues.append(f"价格数据日期未更新（{last_data_date}），可能是美股休市或数据源延迟；以下报警沿用上次结果")
-        # 无新数据时不重新评估，但保留上次报警（标记 repeat），避免同日重跑把报警覆盖掉
-        alerts = [dict(a, repeat=True) for a in state.get("last_alerts", [])]
+        # 无新数据时不重新评估，但保留上次报警，避免重跑把报警覆盖掉
+        if prev.get("run_date_sgt") == run_date:
+            # 同一新加坡日期内重跑（例如推送代码触发）：报警和本日第一次运行完全一样，不标 repeat
+            issues.append(f"同日重跑：价格数据与本日上次运行相同（截至 {last_data_date}），报警沿用本日上次结果")
+            alerts = [dict(a) for a in (prev.get("alerts") or state.get("last_alerts", []))]
+        else:
+            issues.append(f"价格数据日期未更新（{last_data_date}），可能是美股休市或数据源延迟；以下报警沿用上次结果")
+            alerts = [dict(a, repeat=True) for a in state.get("last_alerts", [])]
         new_state = state
     else:
         alerts, new_state = rules.evaluate(px, macro, cfg, state)
         new_state["last_data_date"] = last_data_date
         new_state["last_alerts"] = alerts
     level = rules.overall_level(alerts)
-    run_date = (now + dt.timedelta(hours=8)).strftime("%Y-%m-%d")  # 以新加坡日期命名
 
     out = _clean({
         "run_at_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "run_date_sgt": run_date,
@@ -91,10 +155,12 @@ def run(root: Path = ROOT, fetcher=fetch.fetch_all, now: dt.datetime | None = No
         "sources": dict(getattr(fetch, "LAST_SOURCES", {})),
     })
     (root / "reports/daily").mkdir(parents=True, exist_ok=True)
-    (root / "reports/latest.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    latest_p.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     (root / f"reports/daily/{run_date}.md").write_text(
         report.to_markdown(run_date, level, alerts, px, macro, new_state, issues,
-                           framework=out["framework"], technical=out["technical"]), encoding="utf-8")
+                           framework=out["framework"], technical=out["technical"],
+                           ladder_levels=[lv["drawdown"] for lv in cfg["drawdown_ladder"]["levels"]]),
+        encoding="utf-8")
     state_p.write_text(json.dumps(_clean(new_state), ensure_ascii=False, indent=2), encoding="utf-8")
 
     # 只追加的点时快照
@@ -114,6 +180,8 @@ def run(root: Path = ROOT, fetcher=fetch.fetch_all, now: dt.datetime | None = No
                 "fw_ma50_above_ma200": te["ma50_above_ma200"],
                 "fw_days_above_ma200": te.get("days_above_ma200")}
     snap = root / "data/snapshots.csv"
+    if _same_day_duplicate(snap, row, run_date):
+        return out
     fields = list(row)
     if snap.exists():
         with snap.open(encoding="utf-8") as f:
@@ -136,7 +204,14 @@ def run(root: Path = ROOT, fetcher=fetch.fetch_all, now: dt.datetime | None = No
 
 def main():
     logging.basicConfig(level=logging.INFO)
-    argparse.ArgumentParser(description="Daily market monitor").parse_args()
+    ap = argparse.ArgumentParser(description="Daily market monitor")
+    ap.add_argument("--skip-if-done", action="store_true",
+                    help="今天（新加坡日期）已有一次完整运行就直接退出；给定时触发（含备用定时）用")
+    args = ap.parse_args()
+    now = dt.datetime.now(dt.timezone.utc)
+    if args.skip_if_done and ran_today(ROOT, now):
+        print(f"{sgt_date(now)} 今天已有完整运行，本次跳过")
+        return
     out = run()
     print(f"{out['run_date_sgt']} level={out['level']} alerts={len(out['alerts'])} issues={len(out['data_issues'])}")
 

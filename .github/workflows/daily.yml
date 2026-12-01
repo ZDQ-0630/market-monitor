@@ -2,8 +2,12 @@ name: daily-monitor
 
 on:
   schedule:
-    # 23:37 UTC 周一至周五 = 新加坡时间周二至周六 07:37（美股收盘约 2.5 小时后）
+    # 主运行：23:37 UTC 周一至周五 = 新加坡时间周二至周六 07:37（美股收盘约 2.5 小时后）
     - cron: "37 23 * * 1-5"
+    # 备用运行：GitHub 的定时触发经常晚 4–8 小时，偶尔更久或丢失（2026-12-01 晚了 12.5 小时）。
+    # 定时触发都带 --skip-if-done：当天（新加坡日期）已有完整运行就跳过，不会重复写数据。
+    - cron: "17 3 * * 2-6"    # 新加坡时间周二至周六 11:17
+    - cron: "47 5 * * 2-6"    # 新加坡时间周二至周六 13:47
   workflow_dispatch: {}   # 允许在 GitHub 网页上手动运行
   push:                   # 代码或规则更新时立即跑一次（机器人提交的数据不会触发）
     branches: [main]
@@ -28,7 +32,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
-      - run: python -u -m monitor.run
+      - run: python -u -m monitor.run ${{ github.event_name == 'schedule' && '--skip-if-done' || '' }}
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}   # 可选；未设置时自动使用替代官方源
       - name: Commit results

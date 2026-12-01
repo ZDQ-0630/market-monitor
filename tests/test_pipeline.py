@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from monitor import indicators, rules, run
+from monitor import indicators, report, rules, run
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -88,9 +88,71 @@ def test_full_run_offline(tmp_path):
     et = latest["framework"]["early_trigger"]
     assert et["required"] == 5 and et["met"] == (et["days_above_ma200"] >= 5)
     assert "fw_data_score" in (tmp_path / "data/snapshots.csv").read_text().splitlines()[0]
-    assert "抄底框架" in (tmp_path / "reports/daily/2026-11-18.md").read_text()
+    md = (tmp_path / "reports/daily/2026-11-18.md").read_text()
+    assert "抄底框架" in md and "- 抄底阶梯：" in md and "{'" not in md
     # 第二次运行：数据日期未变 → 不重复报警，并记录数据问题
     out2 = run.run(tmp_path, fetcher=fake_fetch, now=now + dt.timedelta(days=1))
     assert all(a.get("repeat") for a in out2["alerts"]) and any("未更新" in i for i in out2["data_issues"])
     assert len(out2["alerts"]) == len(out["alerts"])  # 同日重跑不会吞掉报警
     assert len((tmp_path / "data/snapshots.csv").read_text().strip().splitlines()) == 3
+
+
+def _setup(tmp_path):
+    (tmp_path / "config").mkdir()
+    shutil.copy(ROOT / "config/ips.yaml", tmp_path / "config/ips.yaml")
+    (tmp_path / "data").mkdir()
+
+
+def _fake_fetch(cfg):
+    u = cfg["universe"]
+    tick = u["core"] + u["satellite"] + u["reference"]
+    return _fred(), {t: _prices(seed=i) for i, t in enumerate(tick)}, []
+
+
+def test_same_day_rerun_keeps_one_snapshot_row(tmp_path):
+    _setup(tmp_path)
+
+    def crash_fetch(cfg):  # 让阶梯报警真的触发，检验同日重跑时报警原样保留
+        u = cfg["universe"]
+        return _fred(), {t: _prices(seed=i, crash=0.25) for i, t in enumerate(u["core"] + u["satellite"] + u["reference"])}, []
+
+    now = dt.datetime(2026, 11, 17, 23, 37, tzinfo=dt.timezone.utc)  # 新加坡 11-18 07:37
+    out1 = run.run(tmp_path, fetcher=crash_fetch, now=now)
+    assert any(a["code"].startswith("LADDER_") for a in out1["alerts"])
+    out2 = run.run(tmp_path, fetcher=crash_fetch, now=now + dt.timedelta(hours=5))  # 同一新加坡日期重跑
+    assert any("同日重跑" in i for i in out2["data_issues"])
+    assert not any("日期未更新" in i for i in out2["data_issues"])
+    assert out2["alerts"] == out1["alerts"] and not any(a.get("repeat") for a in out2["alerts"])  # 报警原样保留
+    assert len((tmp_path / "data/snapshots.csv").read_text().strip().splitlines()) == 2  # 表头 + 1 行
+
+
+def test_skip_if_done_only_after_complete_run_today(tmp_path):
+    _setup(tmp_path)
+    now = dt.datetime(2026, 11, 17, 23, 37, tzinfo=dt.timezone.utc)
+    assert not run.ran_today(tmp_path, now)  # 还没有 latest.json
+    run.run(tmp_path, fetcher=_fake_fetch, now=now)
+    assert run.ran_today(tmp_path, now + dt.timedelta(hours=4))  # 同日备用定时 → 跳过
+    assert not run.ran_today(tmp_path, now + dt.timedelta(days=1))  # 第二天 → 照常运行
+    p = tmp_path / "reports/latest.json"
+    d = json.loads(p.read_text())
+    d["data_issues"] = ["QQQ 价格缺失：timeout"]
+    p.write_text(json.dumps(d, ensure_ascii=False))
+    assert not run.ran_today(tmp_path, now + dt.timedelta(hours=4))  # 上次有缺失 → 允许补跑
+
+
+def test_unfinished_us_session_bar_is_dropped():
+    s = pd.Series([1.0, 2.0, 3.0], index=pd.to_datetime(["2026-11-27", "2026-11-30", "2026-12-01"]))
+    during = dt.datetime(2026, 12, 1, 16, 0, tzinfo=dt.timezone.utc)  # 美东 11:00，盘中
+    after = dt.datetime(2026, 12, 1, 21, 30, tzinfo=dt.timezone.utc)  # 美东 16:30，已收盘
+    backup = dt.datetime(2026, 12, 2, 3, 17, tzinfo=dt.timezone.utc)  # 新加坡 12-02 11:17 备用运行
+    assert run.drop_unfinished_bar(s, during).index[-1] == pd.Timestamp("2026-11-30")
+    assert run.drop_unfinished_bar(s, after).index[-1] == pd.Timestamp("2026-12-01")
+    assert len(run.drop_unfinished_bar(s, backup)) == 3
+
+
+def test_rule_status_is_readable():
+    st = {"keys": {"trend": True, "macro": False}, "two_key_active": False, "ladder": {"QQQM": 0, "VOO": -1}}
+    md = report.to_markdown("2026-12-02", "yellow", [], {}, {}, st, [], ladder_levels=[-0.10, -0.20, -0.30])
+    assert "趋势 已转动｜宏观 未转动" in md and "降风险状态：未触发" in md
+    assert "QQQM 已触发到第 1 档（-10%）" in md and "VOO 未触发" in md
+    assert "{'" not in md  # 不再输出原始字典

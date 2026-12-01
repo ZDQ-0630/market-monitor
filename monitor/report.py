@@ -14,8 +14,29 @@ def _mark(v) -> str:
     return "✓" if v == 1 else ("✗" if v == 0 else "?")
 
 
+def _key_txt(v) -> str:
+    return "已转动" if v is True else ("未转动" if v is False else "数据不足")
+
+
+def _rule_status(st: dict, ladder_levels: list | None) -> list[str]:
+    """规则状态写成中文。阶梯状态里存的是档位编号：-1 = 未触发，0 = 第 1 档，1 = 第 2 档……"""
+    keys = st.get("keys") or {}
+    lines = [f"- 两把钥匙：趋势 {_key_txt(keys.get('trend'))}｜宏观 {_key_txt(keys.get('macro'))}；"
+             f"降风险状态：{'已触发' if st.get('two_key_active') else '未触发'}"]
+    parts = []
+    for t, i in (st.get("ladder") or {}).items():
+        if i is None or i < 0:
+            parts.append(f"{t} 未触发")
+        else:
+            pct = f"（{ladder_levels[i]:.0%}）" if ladder_levels and i < len(ladder_levels) else ""
+            parts.append(f"{t} 已触发到第 {i + 1} 档{pct}")
+    lines.append("- 抄底阶梯：" + ("｜".join(parts) if parts else "暂无记录"))
+    return lines
+
+
 def to_markdown(run_date: str, level: str, alerts: list, px: dict, macro: dict, st: dict, issues: list,
-                framework: dict | None = None, technical: dict | None = None) -> str:
+                framework: dict | None = None, technical: dict | None = None,
+                ladder_levels: list | None = None) -> str:
     L = [f"# 市场监控 {run_date}  {EMOJI[level]} {level.upper()}", ""]
     if alerts:
         L += ["## 报警", *[f"- {EMOJI[a['level']]} {a['msg']}" + ("（沿用上次，数据未更新）" if a.get("repeat") else "")
@@ -34,8 +55,7 @@ def to_markdown(run_date: str, level: str, alerts: list, px: dict, macro: dict, 
           f"- 10Y-3M {_f(macro.get('t10y3m'))}%，10Y {_f(macro.get('ust_10y'))}%，"
           f"实际利率 {_f(macro.get('real_10y'))}%（20日 {_f(macro.get('real_10y_chg_20d'), '{:+.2f}')}）",
           f"- NFCI {_f(macro.get('nfci'))}，Sahm {_f(macro.get('sahm'))}",
-          "", f"## 规则状态\n- 钥匙：{st.get('keys')}；降风险状态：{st.get('two_key_active')}；"
-          f"抄底阶梯已触发档位：{st.get('ladder')}"]
+          "", "## 规则状态", *_rule_status(st, ladder_levels)]
     if framework:
         d = framework["dims"]
         L += ["", f"## 抄底框架（数据维度，{framework['ticker']}，本轮起点 {framework['episode_start']}）",

@@ -75,7 +75,7 @@ entry_plan:
     panic: {vix_spike: 30}        # 本轮内 VIX 曾 ≥ 30，且最新 VIX < VIX3M
     credit: {hy_off_peak_pp: 0.30}  # 高收益债利差比本轮最高值低 ≥ 0.3 个百分点
     macro: {sahm_below: 0.5}      # Sahm < 0.5，且首次申领失业金 4 周均值不高于一年前同期
-    policy: "下一次 FOMC 加息概率 < 50%（Claude 定时任务检索）"
+    policy: "下一次 FOMC 加息概率 < 50%（以 Kalshi 为准，查不到再用 CME FedWatch；议息结果公布后改看再下一次会议；Claude 定时任务检索）"  # 2026-12-01 写明数据源，标准不变
     theme: "AI 龙头指引没有下调，且大型云厂商没有削减资本开支（Claude 定时任务检索）"
 
 fred_series:                      # 免费、无需 API key（fredgraph.csv 接口）
