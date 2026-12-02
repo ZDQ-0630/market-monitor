@@ -5,15 +5,25 @@
   },
   "two_key_active": false,
   "keys": {
-    "trend": false,
+    "trend": true,
     "macro": false
   },
-  "last_data_date": "2026-11-30",
+  "last_data_date": "2026-12-01",
   "last_alerts": [
     {
       "level": "yellow",
+      "code": "ONE_KEY",
+      "msg": "只有一把钥匙转动（趋势钥匙），不行动，继续观察"
+    },
+    {
+      "level": "yellow",
+      "code": "BIGMOVE_SOXX",
+      "msg": "SOXX 单日 +5.0%"
+    },
+    {
+      "level": "yellow",
       "code": "BIGMOVE_DRAM",
-      "msg": "DRAM 单日 +8.9%"
+      "msg": "DRAM 单日 +4.8%"
     }
   ]
 }
