@@ -1,6 +1,6 @@
 {
-  "run_at_utc": "2026-12-03T22:16:39Z",
-  "run_date_sgt": "2026-12-04",
+  "run_at_utc": "2026-12-05T04:39:58Z",
+  "run_date_sgt": "2026-12-05",
   "level": "yellow",
   "alerts": [
     {
@@ -10,113 +10,128 @@
     },
     {
       "level": "yellow",
+      "code": "MA200_VOO",
+      "msg": "VOO 收盘跌破 200 日均线"
+    },
+    {
+      "level": "yellow",
+      "code": "MA200_SPY",
+      "msg": "SPY 收盘跌破 200 日均线"
+    },
+    {
+      "level": "yellow",
       "code": "BIGMOVE_SOXX",
-      "msg": "SOXX 单日 +4.3%"
+      "msg": "SOXX 单日 -6.6%"
+    },
+    {
+      "level": "yellow",
+      "code": "BIGMOVE_SMH",
+      "msg": "SMH 单日 -6.0%"
     },
     {
       "level": "yellow",
       "code": "BIGMOVE_DRAM",
-      "msg": "DRAM 单日 +6.2%"
+      "msg": "DRAM 单日 -5.3%"
     }
   ],
   "etf": {
     "QQQM": {
-      "as_of": "2026-12-03",
-      "close": 276.8299865722656,
+      "as_of": "2026-12-04",
+      "close": 269.5199890136719,
       "high": 312.760009765625,
-      "drawdown": -0.11488049006100398,
-      "ret_1d": 0.009039476630499088,
-      "ma200": 281.6525951385498,
+      "drawdown": -0.13825303556025648,
+      "ret_1d": -0.026406090066711352,
+      "ma200": 281.7620866394043,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.012796459783377734
+      "close_vs_ma_month": -0.03886464538051415
     },
     "VOO": {
-      "as_of": "2026-12-03",
-      "close": 679.47998046875,
+      "as_of": "2026-12-04",
+      "close": 669.3699951171875,
       "high": 716.2000122070312,
-      "drawdown": -0.051270638246884936,
-      "ret_1d": 0.00045643589439192667,
-      "ma200": 672.9162539672851,
-      "below_ma200": false,
-      "crossed_below_ma200": false,
+      "drawdown": -0.06538678622125826,
+      "ret_1d": -0.014879004006251861,
+      "ma200": 673.1424923706055,
+      "below_ma200": true,
+      "crossed_below_ma200": true,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": false,
-      "close_vs_ma_month": 0.012622700434776757
+      "close_vs_ma_month": -0.0024441258555948364
     },
     "QQQ": {
-      "as_of": "2026-12-03",
-      "close": 672.1599731445312,
+      "as_of": "2026-12-04",
+      "close": 654.4099731445312,
       "high": 759.6599731445312,
-      "drawdown": -0.115183112304579,
-      "ret_1d": 0.008855346700129552,
-      "ma200": 684.0692788696289,
+      "drawdown": -0.13854882937207924,
+      "ret_1d": -0.026407404054366812,
+      "ma200": 684.3342218017578,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.013205646149478611
+      "close_vs_ma_month": -0.03926434058759343
     },
     "SPY": {
-      "as_of": "2026-12-03",
-      "close": 739.1799926757812,
+      "as_of": "2026-12-04",
+      "close": 728.0800170898438,
       "high": 779.0900268554688,
-      "drawdown": -0.05122647294147864,
-      "ret_1d": 0.00043310956143671753,
-      "ma200": 732.1758615112304,
-      "below_ma200": false,
-      "crossed_below_ma200": false,
+      "drawdown": -0.06547383230088244,
+      "ret_1d": -0.015016607180825314,
+      "ma200": 732.4203848266602,
+      "below_ma200": true,
+      "crossed_below_ma200": true,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": false,
-      "close_vs_ma_month": 0.012303515897458928
+      "close_vs_ma_month": -0.0028978400140280414
     },
     "SOXX": {
-      "as_of": "2026-12-03",
-      "close": 147.3000030517578,
+      "as_of": "2026-12-04",
+      "close": 137.60000610351562,
       "high": 218.1940155029297,
-      "drawdown": -0.3249127263539452,
-      "ret_1d": 0.04349673583422109,
-      "ma200": 161.6570553588867,
+      "drawdown": -0.3693685604238395,
+      "ret_1d": -0.06585198063325115,
+      "ma200": 161.75302173614503,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.08296876133336695
+      "close_vs_ma_month": -0.1433570724955896
     },
     "SMH": {
-      "as_of": "2026-12-03",
-      "close": 469.1700134277344,
+      "as_of": "2026-12-04",
+      "close": 440.7900085449219,
       "high": 668.9099731445312,
-      "drawdown": -0.298605145290066,
-      "ret_1d": 0.03019190987350373,
-      "ma200": 526.8137507629394,
+      "drawdown": -0.34103238665619284,
+      "ret_1d": -0.060489809814292084,
+      "ma200": 526.966700744629,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.10278473614067463
+      "close_vs_ma_month": -0.15705711681400503
     },
     "IGV": {
-      "as_of": "2026-12-03",
-      "close": 102.25,
+      "as_of": "2026-12-04",
+      "close": 100.91999816894531,
       "high": 117.7679214477539,
-      "drawdown": -0.13176696384709663,
-      "ret_1d": 0.018426279342677487,
-      "ma200": 95.02904773712159,
+      "drawdown": -0.14306037732255417,
+      "ret_1d": -0.01300735287095045,
+      "ma200": 95.1248243713379,
       "below_ma200": false,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": false,
-      "close_vs_ma_month": 0.07427474476048146
+      "close_vs_ma_month": 0.06030127407503172
     },
     "DRAM": {
-      "as_of": "2026-12-03",
-      "close": 44.56999969482422,
+      "as_of": "2026-12-04",
+      "close": 42.22999954223633,
       "high": 80.72000122070312,
-      "drawdown": -0.4478444125271783,
-      "ret_1d": 0.06220211313868673,
+      "drawdown": -0.4768335120960684,
+      "ret_1d": -0.052501686529282776,
       "ma200": null,
       "below_ma200": null,
       "crossed_below_ma200": false,
@@ -125,73 +140,73 @@
       "close_vs_ma_month": null
     },
     "VUG": {
-      "as_of": "2026-12-03",
-      "close": 82.62999725341797,
+      "as_of": "2026-12-04",
+      "close": 80.45999908447266,
       "high": 92.63999938964844,
-      "drawdown": -0.10805270080074059,
-      "ret_1d": 0.00012096957762874894,
-      "ma200": 84.25252815246581,
+      "drawdown": -0.13147668809825974,
+      "ret_1d": -0.02626162702499124,
+      "ma200": 84.27171169281006,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.013933881919352631
+      "close_vs_ma_month": -0.039829582534367525
     },
     "SCHG": {
-      "as_of": "2026-12-03",
-      "close": 33.349998474121094,
+      "as_of": "2026-12-04",
+      "close": 32.56999969482422,
       "high": 36.93000030517578,
-      "drawdown": -0.09694020583457585,
-      "ret_1d": 0.0005999592549610355,
-      "ma200": 33.581016082763675,
+      "drawdown": -0.11806121241056433,
+      "ret_1d": -0.023388270314379067,
+      "ma200": 33.59111736297607,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.0025271170799460174
+      "close_vs_ma_month": -0.025856282496943273
     }
   },
   "macro": {
     "as_of": {
-      "VIXCLS": "2026-12-02",
-      "VXVCLS": "2026-12-02",
-      "BAMLH0A0HYM2": "2026-12-02",
-      "T10Y3M": "2026-12-03",
-      "DFII10": "2026-12-02",
-      "DGS10": "2026-12-02",
+      "VIXCLS": "2026-12-03",
+      "VXVCLS": "2026-12-03",
+      "BAMLH0A0HYM2": "2026-12-03",
+      "T10Y3M": "2026-12-04",
+      "DFII10": "2026-12-03",
+      "DGS10": "2026-12-03",
       "NFCI": "2026-11-27",
-      "SAHMREALTIME": "2026-10-01",
+      "SAHMREALTIME": "2026-11-01",
       "DTWEXBGS": "2026-11-27",
       "ICSA": "2026-11-28"
     },
-    "vix": 18.38,
-    "vix3m": 20.25,
-    "vix_term_ratio": 0.9076543209876543,
+    "vix": 18.46,
+    "vix3m": 20.31,
+    "vix_term_ratio": 0.9089118660758249,
     "hy_oas": 3.48,
-    "hy_oas_chg_20d": 0.16000000000000014,
-    "hy_oas_12m_mean": 2.9262301587301582,
-    "hy_oas_vs_12m_mean": 0.5537698412698417,
-    "t10y3m": 0.74,
-    "real_10y": 2.91,
-    "ust_10y": 5.07,
+    "hy_oas_chg_20d": 0.0,
+    "hy_oas_12m_mean": 2.9281746031746025,
+    "hy_oas_vs_12m_mean": 0.5518253968253974,
+    "t10y3m": 0.67,
+    "real_10y": 2.95,
+    "ust_10y": 5.08,
     "nfci": -0.407,
-    "sahm": 0.0,
+    "sahm": -0.03,
     "usd_broad": 123.9881,
-    "real_10y_chg_20d": 0.29000000000000004
+    "real_10y_chg_20d": 0.30000000000000027
   },
   "framework": {
     "ticker": "QQQ",
-    "as_of": "2026-12-03",
+    "as_of": "2026-12-04",
     "episode_start": "2026-10-06",
     "episode_high": 759.6599731445312,
     "episode_low": 608.4500122070312,
     "episode_low_date": "2026-11-20",
-    "days_since_low": 8,
-    "rebound_from_low": 0.10470861970469003,
+    "days_since_low": 9,
+    "rebound_from_low": 0.07553613282180627,
     "vix_max_in_episode": 35.89,
     "hy_peak_in_episode": 3.77,
     "hy_off_peak_pp": 0.29000000000000004,
-    "sahm": 0.0,
+    "sahm": -0.03,
     "icsa_4w": 194000.0,
     "icsa_4w_yoy": -0.12217194570135748,
     "dims": {
@@ -211,12 +226,12 @@
     }
   },
   "technical": {
-    "as_of": "2026-12-03",
-    "rsi14": 50.36118799423475,
-    "vs_ma200": -0.0174095023603118,
+    "as_of": "2026-12-04",
+    "rsi14": 45.23757661576806,
+    "vs_ma200": -0.04372753503169868,
     "ma50_above_ma200": true,
     "days_above_ma200": 0,
-    "dd_52w": -0.115183112304579
+    "dd_52w": -0.13854882937207924
   },
   "state": {
     "ladder": {
@@ -228,7 +243,7 @@
       "trend": true,
       "macro": false
     },
-    "last_data_date": "2026-12-03",
+    "last_data_date": "2026-12-04",
     "last_alerts": [
       {
         "level": "yellow",
@@ -237,13 +252,28 @@
       },
       {
         "level": "yellow",
+        "code": "MA200_VOO",
+        "msg": "VOO 收盘跌破 200 日均线"
+      },
+      {
+        "level": "yellow",
+        "code": "MA200_SPY",
+        "msg": "SPY 收盘跌破 200 日均线"
+      },
+      {
+        "level": "yellow",
         "code": "BIGMOVE_SOXX",
-        "msg": "SOXX 单日 +4.3%"
+        "msg": "SOXX 单日 -6.6%"
+      },
+      {
+        "level": "yellow",
+        "code": "BIGMOVE_SMH",
+        "msg": "SMH 单日 -6.0%"
       },
       {
         "level": "yellow",
         "code": "BIGMOVE_DRAM",
-        "msg": "DRAM 单日 +6.2%"
+        "msg": "DRAM 单日 -5.3%"
       }
     ]
   },
