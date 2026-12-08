@@ -8,7 +8,7 @@
     "trend": true,
     "macro": false
   },
-  "last_data_date": "2026-12-04",
+  "last_data_date": "2026-12-07",
   "last_alerts": [
     {
       "level": "yellow",
@@ -17,28 +17,13 @@
     },
     {
       "level": "yellow",
-      "code": "MA200_VOO",
-      "msg": "VOO 收盘跌破 200 日均线"
-    },
-    {
-      "level": "yellow",
-      "code": "MA200_SPY",
-      "msg": "SPY 收盘跌破 200 日均线"
-    },
-    {
-      "level": "yellow",
       "code": "BIGMOVE_SOXX",
-      "msg": "SOXX 单日 -6.6%"
-    },
-    {
-      "level": "yellow",
-      "code": "BIGMOVE_SMH",
-      "msg": "SMH 单日 -6.0%"
+      "msg": "SOXX 单日 -4.2%"
     },
     {
       "level": "yellow",
       "code": "BIGMOVE_DRAM",
-      "msg": "DRAM 单日 -5.3%"
+      "msg": "DRAM 单日 -6.3%"
     }
   ]
 }
