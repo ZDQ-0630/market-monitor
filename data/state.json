@@ -8,22 +8,12 @@
     "trend": true,
     "macro": false
   },
-  "last_data_date": "2026-12-07",
+  "last_data_date": "2026-12-08",
   "last_alerts": [
     {
       "level": "yellow",
       "code": "ONE_KEY",
       "msg": "只有一把钥匙转动（趋势钥匙），不行动，继续观察"
-    },
-    {
-      "level": "yellow",
-      "code": "BIGMOVE_SOXX",
-      "msg": "SOXX 单日 -4.2%"
-    },
-    {
-      "level": "yellow",
-      "code": "BIGMOVE_DRAM",
-      "msg": "DRAM 单日 -6.3%"
     }
   ]
 }
