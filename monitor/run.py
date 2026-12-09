@@ -24,6 +24,7 @@ from . import fetch, indicators, report, rules
 ROOT = Path(__file__).resolve().parents[1]
 NY = ZoneInfo("America/New_York")
 US_CLOSE_DONE = (16, 15)  # 美东 16:15 之后才把当天的日线当作已收盘
+HY_MIN_HISTORY = 260      # 高收益债利差至少要有约 1 年历史，12 个月均值才有意义
 
 
 def sgt_date(now: dt.datetime) -> str:
@@ -106,6 +107,10 @@ def run(root: Path = ROOT, fetcher=fetch.fetch_all, now: dt.datetime | None = No
         except Exception as e:  # noqa: BLE001
             issues.append(f"{t} 指标计算失败：{e}")
     macro = indicators.macro_indicators(fred)
+    hy_days = macro.get("hy_oas_history_days")
+    if hy_days is not None and hy_days < HY_MIN_HISTORY:
+        issues.append(f"高收益债利差只有 {hy_days} 个交易日的历史（FRED 只提供最近约 3 年），"
+                      f"12 个月均值不可靠，宏观钥匙的信用条件需要人工核对")
 
     # 建仓执行计划：抄底框架的 4 个数据维度 + 技术位置（只描述状态，不产生报警）
     framework, technical = None, None
@@ -168,7 +173,7 @@ def run(root: Path = ROOT, fetcher=fetch.fetch_all, now: dt.datetime | None = No
     for t, p in px.items():
         row |= {f"{t}_asof": p["as_of"], f"{t}_close": p["close"], f"{t}_dd": round(p["drawdown"], 5)}
     for k in ("vix", "vix_term_ratio", "hy_oas", "hy_oas_chg_20d", "hy_oas_vs_12m_mean",
-              "t10y3m", "real_10y", "ust_10y", "nfci", "sahm", "usd_broad"):
+              "t10y3m", "real_10y", "ust_10y", "nfci", "sahm", "usd_broad", "baa10y", "baa10y_vs_12m_mean"):
         row[k] = out["macro"].get(k)
     fw, te = out["framework"], out["technical"]
     if fw:

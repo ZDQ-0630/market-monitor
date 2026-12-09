@@ -55,12 +55,18 @@ def macro_indicators(fred: dict[str, pd.Series]) -> dict:
     out["vix3m"] = _last(vix3m)
     out["vix_term_ratio"] = out["vix"] / out["vix3m"] if out["vix3m"] else NaN
     hy = g("BAMLH0A0HYM2")
+    if hy is not None:
+        out["hy_oas_history_days"] = int(len(hy.dropna()))  # FRED 现在只提供约 3 年，历史太短时 12 个月均值不可靠
     if hy is not None and len(hy) > 20:
         out["hy_oas"] = _last(hy)
         out["hy_oas_chg_20d"] = float(hy.iloc[-1] - hy.iloc[-21])
         mean12 = float(hy.iloc[-252:].mean())
         out["hy_oas_12m_mean"] = mean12
         out["hy_oas_vs_12m_mean"] = out["hy_oas"] - mean12
+    baa = g("BAA10Y")  # 长历史信用备用读数：只显示，不进入任何规则
+    if baa is not None and len(baa) > 20:
+        out["baa10y"] = _last(baa)
+        out["baa10y_vs_12m_mean"] = out["baa10y"] - float(baa.iloc[-252:].mean())
     for sid, key in (("T10Y3M", "t10y3m"), ("DFII10", "real_10y"), ("DGS10", "ust_10y"),
                      ("NFCI", "nfci"), ("SAHMREALTIME", "sahm"), ("DTWEXBGS", "usd_broad")):
         out[key] = _last(g(sid))

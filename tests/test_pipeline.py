@@ -29,7 +29,7 @@ def _fred(end="2026-11-17", hy_jump=0.0, sahm=0.2):
     const = lambda v: pd.Series(v, idx)  # noqa: E731
     return {"VIXCLS": const(18.0), "VXVCLS": const(20.0), "BAMLH0A0HYM2": hy, "T10Y3M": const(0.5),
             "DFII10": const(1.8), "DGS10": const(4.2), "NFCI": const(-0.4),
-            "SAHMREALTIME": const(sahm), "DTWEXBGS": const(120.0)}
+            "SAHMREALTIME": const(sahm), "DTWEXBGS": const(120.0), "BAA10Y": const(1.6)}
 
 
 def _cfg():
@@ -90,6 +90,8 @@ def test_full_run_offline(tmp_path):
     assert "fw_data_score" in (tmp_path / "data/snapshots.csv").read_text().splitlines()[0]
     md = (tmp_path / "reports/daily/2026-11-18.md").read_text()
     assert "抄底框架" in md and "- 抄底阶梯：" in md and "{'" not in md
+    assert "信用备用读数（只显示，不触发规则）：Baa−10Y 1.60%" in md
+    assert not any("高收益债利差只有" in i for i in latest["data_issues"])  # 400 天历史，不提示
     # 第二次运行：数据日期未变 → 不重复报警，并记录数据问题
     out2 = run.run(tmp_path, fetcher=fake_fetch, now=now + dt.timedelta(days=1))
     assert all(a.get("repeat") for a in out2["alerts"]) and any("未更新" in i for i in out2["data_issues"])
@@ -148,6 +150,33 @@ def test_unfinished_us_session_bar_is_dropped():
     assert run.drop_unfinished_bar(s, during).index[-1] == pd.Timestamp("2026-11-30")
     assert run.drop_unfinished_bar(s, after).index[-1] == pd.Timestamp("2026-12-01")
     assert len(run.drop_unfinished_bar(s, backup)) == 3
+
+
+def test_backup_credit_reading_never_changes_rules():
+    cfg = _cfg()
+    px = {"QQQ": indicators.price_indicators(_prices(crash=0.3), 10)}
+    calm = _fred()
+    calm["BAA10Y"] = calm["BAA10Y"].copy()
+    calm["BAA10Y"].iloc[-30:] = 4.0  # Baa 利差大幅走阔，但它只是备用读数
+    macro = indicators.macro_indicators(calm)
+    assert macro["baa10y"] == 4.0 and macro["baa10y_vs_12m_mean"] > 0
+    assert macro["hy_oas_history_days"] == 400
+    a, st = rules.evaluate(px, macro, cfg, {})
+    assert not any(x["code"] == "TWO_KEY_ON" for x in a) and st["keys"]["macro"] is False
+
+
+def test_short_hy_history_is_flagged(tmp_path):
+    _setup(tmp_path)
+
+    def short_hy_fetch(cfg):
+        fred = _fred()
+        fred["BAMLH0A0HYM2"] = fred["BAMLH0A0HYM2"].iloc[-200:]  # 只剩 200 个交易日
+        u = cfg["universe"]
+        return fred, {t: _prices(seed=i) for i, t in enumerate(u["core"] + u["satellite"] + u["reference"])}, []
+
+    now = dt.datetime(2026, 11, 17, 23, 37, tzinfo=dt.timezone.utc)
+    out = run.run(tmp_path, fetcher=short_hy_fetch, now=now)
+    assert any("高收益债利差只有 200 个交易日" in i for i in out["data_issues"])
 
 
 def test_rule_status_is_readable():

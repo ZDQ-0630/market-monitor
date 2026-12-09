@@ -89,3 +89,4 @@ fred_series:                      # 免费、无需 API key（fredgraph.csv 接�
   SAHMREALTIME: "Sahm 规则实时值（月）"
   DTWEXBGS: "美元广义指数"
   ICSA: "首次申领失业金人数（周）"
+  BAA10Y: "Baa 企业债减 10 年国债利差（%），1986 年起；长历史信用备用读数，只显示，不触发规则"

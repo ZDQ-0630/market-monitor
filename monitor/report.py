@@ -52,6 +52,8 @@ def to_markdown(run_date: str, level: str, alerts: list, px: dict, macro: dict, 
           f"- VIX {_f(macro.get('vix'), '{:.1f}')}，VIX/VIX3M {_f(macro.get('vix_term_ratio'))}",
           f"- 高收益债利差 {_f(macro.get('hy_oas'))}%（20日 {_f(macro.get('hy_oas_chg_20d'), '{:+.2f}')}pp，"
           f"较12月均值 {_f(macro.get('hy_oas_vs_12m_mean'), '{:+.2f}')}pp）",
+          f"- 信用备用读数（只显示，不触发规则）：Baa−10Y {_f(macro.get('baa10y'))}%"
+          f"（较12月均值 {_f(macro.get('baa10y_vs_12m_mean'), '{:+.2f}')}pp）",
           f"- 10Y-3M {_f(macro.get('t10y3m'))}%，10Y {_f(macro.get('ust_10y'))}%，"
           f"实际利率 {_f(macro.get('real_10y'))}%（20日 {_f(macro.get('real_10y_chg_20d'), '{:+.2f}')}）",
           f"- NFCI {_f(macro.get('nfci'))}，Sahm {_f(macro.get('sahm'))}",
