@@ -1,0 +1,104 @@
+# 预测规格 v1.0（预注册）
+# 写于 2026-12-09。提交时间早于任何回放结果和任何实时预测。
+# 修改规则：本文件提交后不改写。任何改动都发布为新版本（v1.1、v2.0……）并写明原因；
+#   旧版本发出的预测永远按旧版本的定义打分，不追溯。
+# 用途：通用的市场走势概率引擎。预测波动、收益区间、回撤概率和上涨概率，并与基准对照打分。
+#   与个人仓位和 IPS 规则（config/ips.yaml）解耦，不产生任何交易信号。
+
+spec_version: "1.0"
+frozen_at: "2026-12-09"
+
+panel:
+  live:                                 # 实时运行（GitHub Actions，yfinance 复权收盘价）
+    broad: [SPY, QQQ, IWM]
+    sectors: [XLK, XLF, XLE, XLV, XLY, XLP, XLI, XLB, XLU]   # 1998 年起都有数据
+    themes: [SOXX]
+  replay:                               # 历史回放（只用于研究，不进实时账本）
+    us_market: "Ken French 市场组合日度全收益（Mkt-RF + RF），1926 起"
+    us_industries: "Ken French 12 行业日度全收益（市值加权），1926 起"
+    nasdaq100: "FRED NASDAQ100 价格指数，1986 起"
+    cross_market: "沪深300（2002 起）、恒生指数（日度部分），iFinD 导出；只检验，不调参，结论不回头改美股参数"
+
+definitions:
+  return: "对数收益 r_t = ln(P_t / P_{t-1})，P 为复权收盘价或全收益指数"
+  realized_variance: "RV(t,h) = 发布日 t 之后 h 个交易日 r 的平方和"
+  horizon_return: "R(t,h) = 发布日 t 之后 h 个交易日 r 的和"
+  drawdown_event: "DD(t,h,x) = 1：若 (t, t+h] 内任一收盘价 <= P_t × (1 − x)；否则为 0"
+  up_event: "UP(t,h) = 1：若 R(t,h) > 0；否则为 0"
+  issue_dates:
+    daily: "每个交易日收盘后"
+    weekly: "每周最后一个交易日收盘后"
+
+targets:                                # 每个目标都记录全部模型和全部基准
+  - {id: vol_1d,   horizon: 1,  issue: daily,  quantity: RV, score: qlike}
+  - {id: vol_5d,   horizon: 5,  issue: weekly, quantity: RV, score: qlike}
+  - {id: vol_20d,  horizon: 20, issue: weekly, quantity: RV, score: qlike}
+  - {id: q_20d,    horizon: 20, issue: weekly, quantity: "R 的 10/50/90 分位数", score: "pinball（三个分位数平均）+ [q10, q90] 覆盖率（目标 80%）"}
+  - {id: q_65d,    horizon: 65, issue: weekly, quantity: "R 的 10/50/90 分位数", score: "同上；只记录，满 3 年后再评价"}
+  - {id: dd5_20d,  horizon: 20, issue: weekly, quantity: "P(DD), x = 5%",  score: [brier, log]}
+  - {id: dd10_20d, horizon: 20, issue: weekly, quantity: "P(DD), x = 10%", score: [brier, log]}
+  - {id: dd10_65d, horizon: 65, issue: weekly, quantity: "P(DD), x = 10%", score: [brier, log]}
+  - {id: up_5d,    horizon: 5,  issue: weekly, quantity: "P(UP)", score: [brier, log], note: "附带项，不作为成功标准"}
+  - {id: up_20d,   horizon: 20, issue: weekly, quantity: "P(UP)", score: [brier, log], note: "附带项，不作为成功标准"}
+
+models:                                 # 参数全部事先写死；回放和实时都不调参
+  variance:                             # σ²(t,h)：未来 h 天方差之和的预测
+    ewma:
+      lambda: 0.94                      # RiskMetrics；预测 = h × 当日 EWMA 方差
+    har:
+      regressors: "r² 的 1 日、5 日、22 日均值"
+      target: "未来 h 日 r² 的均值；每个 h 单独回归（直接预测）"
+      estimation: "OLS，扩展窗口，每 21 个交易日重估一次，至少 1000 个观测"
+      floor: "预测低于 EWMA 预测的 10% 时，取 EWMA 预测的 10%"
+    implied:
+      applies_to: "美国市场/SPY 用 VIX，纳指100/QQQ 用 VXN；其他标的 v1 不设"
+      raw: "σ²(t,h) = (IV/100)² × h / 252"
+      vrp_adjust: "乘以过去 1260 个交易日内『已实现 20 日 RV ÷ 发布日的 20 日隐含方差』的中位数；只用 t 之前已经结束的窗口"
+    combo: "可用模型方差预测的等权平均（ewma、har，以及有隐含波动时的 implied）"
+  quantiles:
+    method: "过滤历史模拟：q_τ = μ×h + sqrt(σ²_combo(t,h)) × Z_τ"
+    drift_mu: "扩展窗口的日均对数收益"
+    z_distribution: "历史标准化收益 z = (R(t',h) − μ×h) / sqrt(σ²_combo(t',h)) 的经验分位数；只用 t'+h <= t 的已结束窗口"
+  drawdown_probability:
+    cond_base_rate: "历史上同一『预测波动十分位』内事件发生的频率；十分位边界和频率都只用 t 之前已结束的窗口；该档样本 < 30 时退回无条件频率"
+    first_passage: "带漂移布朗运动的首达概率：a = −ln(1−x)，σ = sqrt(σ²_combo(t,h)/h)，T = h，P = Φ((−a−μT)/(σ√T)) + exp(−2μa/σ²)·Φ((−a+μT)/(σ√T))"
+  up_probability:
+    cond_base_rate: "历史上同一格（预测波动三分位 × 收盘价在 200 日均线上/下）的上涨频率；只用已结束窗口；格内样本 < 30 时退回无条件频率"
+
+baselines:
+  unconditional: "扩展窗口的历史频率 / 历史分位数（同一序列、同一时点之前的数据）"
+  naive_vol: "EWMA（即 ewma 模型）"
+  market_implied: "implied 模型（只适用于有隐含波动指数的标的）"
+
+scoring:
+  qlike: "L = RV/F − ln(RV/F) − 1（F 为方差预测，RV 为已实现方差；RV = 0 的观测剔除）"
+  pinball: "L_τ = (τ − 1{R < q_τ}) × (R − q_τ)，三个分位数取平均"
+  brier: "(p − y)²"
+  log: "−[y·ln p + (1−y)·ln(1−p)]，p 截断在 [0.001, 0.999]"
+  skill: "skill = 1 − 平均损失(模型) / 平均损失(基准)"
+  overlap: "正式结论只用不重叠的发布日（间隔 >= h 个交易日）；全样本分数用块自助法给置信区间"
+  panel: "面板内各标的同一天高度相关，不当作独立样本；报告独立日期数"
+  calibration: "每季度：10 档可靠性表 + Murphy 分解（可靠性、分辨率、不确定性）"
+  min_sample_before_judging:
+    vol_1d: "250 个交易日"
+    vol_5d: "52 个不重叠周"
+    vol_20d: "26 个不重叠窗口"
+    q_20d_and_dd_20d: "26 个不重叠窗口"
+    horizon_65d: "12 个不重叠窗口（约 3 年）"
+
+kill_rules:
+  - "某模型在实时记录上连续两个季度复盘相对基准 skill < 0：从 combo 中移除（发布为新版本）"
+  - "某概率目标达到最少样本后，仍没有任何模型打败无条件基准：周报只显示基准"
+  - "回放结果只用来发现定义错误（例如覆盖率严重偏离），不用来挑模型或调参数；因回放而改动的内容一律发布为新版本并写明原因"
+
+claude_track:
+  stage_1: "前 13 周只做影子调整：写出调整后的概率、理由和反转条件，不改模型数字；单独打分"
+  stage_2_condition: "26 周影子记录中，Claude 相对模型的 Brier 技巧分 > 0"
+  stage_2_rules: "调整必须点名一条模型之外的新信息；|调整| >= 5 个百分点才算调整，否则记 0；上限 ±10 个百分点"
+  revert: "滚动 26 周 Claude 技巧分 <= 0：回到影子模式"
+
+ledger:
+  forecasts: data/forecast_ledger.csv      # 只追加
+  outcomes: data/forecast_outcomes.csv     # 只追加；结果窗口结束后写入
+  claude_notes: data/claude_notes.csv      # Claude 影子调整的理由和反转条件
+  rule: "预测在结果窗口开始前提交到 git，提交时间即时间戳证明；每行记录 spec_version 和 model"
