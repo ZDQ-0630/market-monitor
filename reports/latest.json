@@ -1,17 +1,19 @@
 {
-  "run_at_utc": "2026-12-12T07:46:31Z",
-  "run_date_sgt": "2026-12-12",
+  "run_at_utc": "2026-12-12T23:25:25Z",
+  "run_date_sgt": "2026-12-13",
   "level": "yellow",
   "alerts": [
     {
       "level": "yellow",
       "code": "ONE_KEY",
-      "msg": "只有一把钥匙转动（趋势钥匙），不行动，继续观察"
+      "msg": "只有一把钥匙转动（趋势钥匙），不行动，继续观察",
+      "repeat": true
     },
     {
       "level": "yellow",
       "code": "VIX_INVERT",
-      "msg": "VIX 期限结构倒挂（VIX/VIX3M = 1.02）"
+      "msg": "VIX 期限结构倒挂（VIX/VIX3M = 1.02）",
+      "repeat": true
     }
   ],
   "etf": {
@@ -21,7 +23,7 @@
       "high": 312.760009765625,
       "drawdown": -0.15679756686819168,
       "ret_1d": 0.012321950538353832,
-      "ma200": 282.1487866973877,
+      "ma200": 282.14878730773927,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
@@ -34,12 +36,12 @@
       "high": 716.2000122070312,
       "drawdown": -0.09462443224820805,
       "ret_1d": 0.002628627492727409,
-      "ma200": 673.901796875,
+      "ma200": 673.9017999267578,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": false,
-      "close_vs_ma_month": -0.03365081661317204
+      "close_vs_ma_month": -0.033650807823247475
     },
     "QQQ": {
       "as_of": "2026-12-11",
@@ -60,7 +62,7 @@
       "high": 779.0900268554688,
       "drawdown": -0.09472595757128832,
       "ret_1d": 0.002544389520033663,
-      "ma200": 733.240852355957,
+      "ma200": 733.2408511352539,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
@@ -73,12 +75,12 @@
       "high": 218.1940155029297,
       "drawdown": -0.38701343530568033,
       "ret_1d": 0.038915599604366635,
-      "ma200": 162.0573593902588,
+      "ma200": 162.05735942840576,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.16732568762312616
+      "close_vs_ma_month": -0.16732569157812727
     },
     "SMH": {
       "as_of": "2026-12-11",
@@ -138,12 +140,12 @@
       "high": 36.87074661254883,
       "drawdown": -0.14213835989962176,
       "ret_1d": 0.00989781190814032,
-      "ma200": 33.5681131362915,
+      "ma200": 33.56811308860779,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.05245071954697622
+      "close_vs_ma_month": -0.052450708718570715
     }
   },
   "macro": {
@@ -211,7 +213,7 @@
   },
   "technical": {
     "as_of": "2026-12-11",
-    "rsi14": 43.01743549334057,
+    "rsi14": 43.017435493342354,
     "vs_ma200": -0.06522918119992782,
     "ma50_above_ma200": true,
     "days_above_ma200": 0,
@@ -242,7 +244,7 @@
     ]
   },
   "data_issues": [
-    "同日重跑：价格数据与本日上次运行相同（截至 2026-12-11），报警沿用本日上次结果"
+    "价格数据日期未更新（2026-12-11），可能是美股休市或数据源延迟；以下报警沿用上次结果"
   ],
   "sources": {
     "VIXCLS": "FRED API",
