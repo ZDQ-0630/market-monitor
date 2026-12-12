@@ -43,8 +43,27 @@ def drop_unfinished_bar(s, now: dt.datetime):
     return s
 
 
+def expected_data_date(now: dt.datetime) -> str:
+    """此刻应该已经拿到的最新收盘日：美东最近一个已收盘（16:15 之后）的工作日。
+    不认美股节假日；节假日当天只是多跑几次、结果相同，不会写错数据。"""
+    ny = now.astimezone(NY)
+    d = ny.date()
+    if (ny.hour, ny.minute) < US_CLOSE_DONE:
+        d -= dt.timedelta(days=1)
+    while d.weekday() >= 5:  # 周六、周日往前推到周五
+        d -= dt.timedelta(days=1)
+    return d.isoformat()
+
+
 def ran_today(root: Path, now: dt.datetime) -> bool:
-    """今天（新加坡日期）是否已经有一次完整的运行。上一次有数据缺失时返回 False，让备用定时补跑。"""
+    """今天是否已经有一次完整的运行，可以跳过。
+
+    三个条件都满足才跳过：
+    1. 上次运行是今天（新加坡日期）；
+    2. 上次没有数据缺失；
+    3. 上次拿到的最新数据日不早于此刻应有的数据日。
+    第 3 条是关键：GitHub 定时被推迟到美股盘中时，那次运行只能拿到前一天的收盘，
+    却被记成今天的运行。只看运行日期就会把后面几次定时全部跳过（2026-12-10、12-11、12-12 都出过）。"""
     p = root / "reports/latest.json"
     if not p.exists():
         return False
@@ -52,8 +71,14 @@ def ran_today(root: Path, now: dt.datetime) -> bool:
         d = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
-    return d.get("run_date_sgt") == sgt_date(now) and not any(
-        "缺失" in str(i) for i in (d.get("data_issues") or []))
+    if d.get("run_date_sgt") != sgt_date(now):
+        return False
+    if any("缺失" in str(i) for i in (d.get("data_issues") or [])):
+        return False
+    as_of = [e.get("as_of") for e in (d.get("etf") or {}).values() if isinstance(e, dict) and e.get("as_of")]
+    if not as_of:
+        return False
+    return max(as_of) >= expected_data_date(now)
 
 
 def _same_day_duplicate(snap: Path, row: dict, run_date: str) -> bool:
