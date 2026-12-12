@@ -142,6 +142,32 @@ def test_skip_if_done_only_after_complete_run_today(tmp_path):
     assert not run.ran_today(tmp_path, now + dt.timedelta(hours=4))  # 上次有缺失 → 允许补跑
 
 
+def test_expected_data_date():
+    # 新加坡周六 07:37 = 美东周五 18:37，应有周五收盘
+    assert run.expected_data_date(dt.datetime(2026, 12, 11, 23, 37, tzinfo=dt.timezone.utc)) == "2026-12-11"
+    # 新加坡周六 03:26 = 美东周五 14:26（盘中），应有的只是周四收盘
+    assert run.expected_data_date(dt.datetime(2026, 12, 11, 19, 26, tzinfo=dt.timezone.utc)) == "2026-12-10"
+    # 新加坡周一 11:17 = 美东周日，应有周五收盘
+    assert run.expected_data_date(dt.datetime(2026, 12, 14, 3, 17, tzinfo=dt.timezone.utc)) == "2026-12-11"
+
+
+def test_skip_if_done_reruns_when_data_is_behind(tmp_path):
+    """推迟到美股盘中的运行被记成今天，但数据只到前一天：后面的定时不能跳过。"""
+    _setup(tmp_path)
+    p = tmp_path / "reports/latest.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    late = dt.datetime(2026, 12, 11, 19, 26, tzinfo=dt.timezone.utc)  # 新加坡 12-12 03:26
+    d = {"run_date_sgt": "2026-12-12", "data_issues": [],
+         "etf": {"QQQ": {"as_of": "2026-12-10"}, "VOO": {"as_of": "2026-12-10"}}}
+    p.write_text(json.dumps(d))
+    assert run.ran_today(tmp_path, late + dt.timedelta(minutes=5))       # 盘中再触发：数据已是应有的，跳过
+    assert not run.ran_today(tmp_path, dt.datetime(2026, 12, 11, 23, 37, tzinfo=dt.timezone.utc))  # 07:37 主运行
+    assert not run.ran_today(tmp_path, dt.datetime(2026, 12, 12, 3, 17, tzinfo=dt.timezone.utc))   # 11:17 备用
+    d["etf"]["QQQ"]["as_of"] = d["etf"]["VOO"]["as_of"] = "2026-12-11"
+    p.write_text(json.dumps(d))
+    assert run.ran_today(tmp_path, dt.datetime(2026, 12, 12, 3, 17, tzinfo=dt.timezone.utc))       # 补到周五收盘后才跳过
+
+
 def test_unfinished_us_session_bar_is_dropped():
     s = pd.Series([1.0, 2.0, 3.0], index=pd.to_datetime(["2026-11-27", "2026-11-30", "2026-12-01"]))
     during = dt.datetime(2026, 12, 1, 16, 0, tzinfo=dt.timezone.utc)  # 美东 11:00，盘中
