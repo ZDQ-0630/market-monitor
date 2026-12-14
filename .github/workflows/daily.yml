@@ -10,7 +10,7 @@ on:
   workflow_dispatch: {}   # 允许在 GitHub 网页上手动运行
   push:                   # 代码或规则更新时立即跑一次（机器人提交的数据不会触发）
     branches: [main]
-    paths: ["monitor/**", "config/**", ".github/workflows/**"]
+    paths: ["monitor/**", "config/**", "forecast/**", "tests/**", ".github/workflows/**"]
 
 permissions:
   contents: write
@@ -30,10 +30,18 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python -m pytest -q
+      - run: python -m pytest -q --ignore=tests/test_forecast.py   # 规则监控的测试；预测模块的测试在下面单独一步
       - run: python -u -m monitor.run ${{ github.event_name == 'schedule' && '--skip-if-done' || '' }}
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}   # 可选；未设置时自动使用替代官方源
+      - name: Forecast ledger（独立模块；失败不影响上面规则监控结果的提交）
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python -m pytest -q tests/test_forecast.py
+          python -u -m forecast.run ${{ github.event_name == 'schedule' && '--skip-if-done' || '' }}
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       - name: Commit results
         run: |
           git config user.name "market-monitor-bot"
