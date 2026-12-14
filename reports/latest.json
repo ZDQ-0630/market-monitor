@@ -1,6 +1,6 @@
 {
-  "run_at_utc": "2026-12-12T23:25:25Z",
-  "run_date_sgt": "2026-12-13",
+  "run_at_utc": "2026-12-14T14:51:59Z",
+  "run_date_sgt": "2026-12-14",
   "level": "yellow",
   "alerts": [
     {
@@ -23,12 +23,12 @@
       "high": 312.760009765625,
       "drawdown": -0.15679756686819168,
       "ret_1d": 0.012321950538353832,
-      "ma200": 282.14878730773927,
+      "ma200": 282.1487869262695,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.059547984470072146
+      "close_vs_ma_month": -0.05954797935266143
     },
     "VOO": {
       "as_of": "2026-12-11",
@@ -36,7 +36,7 @@
       "high": 716.2000122070312,
       "drawdown": -0.09462443224820805,
       "ret_1d": 0.002628627492727409,
-      "ma200": 673.9017999267578,
+      "ma200": 673.9017962646484,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
@@ -49,7 +49,7 @@
       "high": 759.6599731445312,
       "drawdown": -0.15676746179919465,
       "ret_1d": 0.012598849266314271,
-      "ma200": 685.2695809936523,
+      "ma200": 685.2695806884766,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
@@ -62,12 +62,12 @@
       "high": 779.0900268554688,
       "drawdown": -0.09472595757128832,
       "ret_1d": 0.002544389520033663,
-      "ma200": 733.2408511352539,
+      "ma200": 733.2408517456055,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": false,
-      "close_vs_ma_month": -0.03410869942541628
+      "close_vs_ma_month": -0.03410870749904649
     },
     "SOXX": {
       "as_of": "2026-12-11",
@@ -75,12 +75,12 @@
       "high": 218.1940155029297,
       "drawdown": -0.38701343530568033,
       "ret_1d": 0.038915599604366635,
-      "ma200": 162.05735942840576,
+      "ma200": 162.05735900878906,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.16732569157812727
+      "close_vs_ma_month": -0.16732567971312384
     },
     "SMH": {
       "as_of": "2026-12-11",
@@ -127,12 +127,12 @@
       "high": 92.63999938964844,
       "drawdown": -0.15630392727697984,
       "ret_1d": 0.008386034162874534,
-      "ma200": 84.31882781982422,
+      "ma200": 84.3188277053833,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.0672766070184353
+      "close_vs_ma_month": -0.06727659852641077
     },
     "SCHG": {
       "as_of": "2026-12-11",
@@ -140,18 +140,18 @@
       "high": 36.87074661254883,
       "drawdown": -0.14213835989962176,
       "ret_1d": 0.00989781190814032,
-      "ma200": 33.56811308860779,
+      "ma200": 33.56811310768128,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.052450708718570715
+      "close_vs_ma_month": -0.05245069789016488
     }
   },
   "macro": {
     "as_of": {
-      "VIXCLS": "2026-12-10",
-      "VXVCLS": "2026-12-10",
+      "VIXCLS": "2026-12-11",
+      "VXVCLS": "2026-12-11",
       "BAMLH0A0HYM2": "2026-12-10",
       "T10Y3M": "2026-12-11",
       "DFII10": "2026-12-10",
@@ -162,9 +162,9 @@
       "ICSA": "2026-12-05",
       "BAA10Y": "2026-12-10"
     },
-    "vix": 26.23,
-    "vix3m": 25.83,
-    "vix_term_ratio": 1.0154858691444058,
+    "vix": 23.25,
+    "vix3m": 24.22,
+    "vix_term_ratio": 0.9599504541701074,
     "hy_oas_history_days": 786,
     "hy_oas": 3.76,
     "hy_oas_chg_20d": 0.5599999999999996,
@@ -197,13 +197,13 @@
     "icsa_4w_yoy": -0.13916947250280587,
     "dims": {
       "price": 0,
-      "panic": 0,
+      "panic": 1,
       "credit": 0,
       "macro": 1,
       "policy": null,
       "theme": null
     },
-    "data_score": 1,
+    "data_score": 2,
     "notes": [],
     "early_trigger": {
       "days_above_ma200": 0,
@@ -213,8 +213,8 @@
   },
   "technical": {
     "as_of": "2026-12-11",
-    "rsi14": 43.017435493342354,
-    "vs_ma200": -0.06522918119992782,
+    "rsi14": 43.017435493345225,
+    "vs_ma200": -0.06522918078364004,
     "ma50_above_ma200": true,
     "days_above_ma200": 0,
     "dd_52w": -0.15676746179919465

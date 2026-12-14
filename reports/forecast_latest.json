@@ -1,0 +1,114 @@
+{
+  "spec_version": "1.0",
+  "generated_at_utc": "2026-12-14T14:52:06Z",
+  "data_date": "2026-12-11",
+  "expected_data_date": "2026-12-11",
+  "complete": true,
+  "issued_rows_this_run": 0,
+  "resolved_rows_this_run": 0,
+  "late_not_issued": [
+    "SPY 2026-12-11（日度、周度）",
+    "QQQ 2026-12-11（日度、周度）",
+    "IWM 2026-12-11（日度、周度）",
+    "XLK 2026-12-11（日度、周度）",
+    "XLF 2026-12-11（日度、周度）",
+    "XLE 2026-12-11（日度、周度）",
+    "XLV 2026-12-11（日度、周度）",
+    "XLY 2026-12-11（日度、周度）",
+    "XLP 2026-12-11（日度、周度）",
+    "XLI 2026-12-11（日度、周度）",
+    "XLB 2026-12-11（日度、周度）",
+    "XLU 2026-12-11（日度、周度）",
+    "SOXX 2026-12-11（日度、周度）"
+  ],
+  "data_issues": [],
+  "sources": {
+    "SPY": "yfinance",
+    "QQQ": "yfinance",
+    "IWM": "yfinance",
+    "XLK": "yfinance",
+    "XLF": "yfinance",
+    "XLE": "yfinance",
+    "XLV": "yfinance",
+    "XLY": "yfinance",
+    "XLP": "yfinance",
+    "XLI": "yfinance",
+    "XLB": "yfinance",
+    "XLU": "yfinance",
+    "SOXX": "yfinance",
+    "SPY_iv": "Yahoo ^VIX",
+    "QQQ_iv": "Yahoo ^VXN"
+  },
+  "implied_vol_as_of": {
+    "SPY": "2026-12-11",
+    "QQQ": "2026-12-11"
+  },
+  "daily": {},
+  "weekly": {},
+  "scoreboard": {
+    "vol_1d": {
+      "min_independent_dates": 250,
+      "independent_dates": 0,
+      "models": {},
+      "ready": false
+    },
+    "vol_5d": {
+      "min_independent_dates": 52,
+      "independent_dates": 0,
+      "models": {},
+      "ready": false
+    },
+    "vol_20d": {
+      "min_independent_dates": 26,
+      "independent_dates": 0,
+      "models": {},
+      "ready": false
+    },
+    "q_20d": {
+      "min_independent_dates": 26,
+      "independent_dates": 0,
+      "models": {},
+      "ready": false
+    },
+    "q_65d": {
+      "min_independent_dates": 12,
+      "independent_dates": 0,
+      "models": {},
+      "ready": false
+    },
+    "dd5_20d": {
+      "min_independent_dates": 26,
+      "independent_dates": 0,
+      "models": {},
+      "ready": false
+    },
+    "dd10_20d": {
+      "min_independent_dates": 26,
+      "independent_dates": 0,
+      "models": {},
+      "ready": false
+    },
+    "dd10_65d": {
+      "min_independent_dates": 12,
+      "independent_dates": 0,
+      "models": {},
+      "ready": false
+    },
+    "up_5d": {
+      "min_independent_dates": 52,
+      "independent_dates": 0,
+      "models": {},
+      "ready": false
+    },
+    "up_20d": {
+      "min_independent_dates": 26,
+      "independent_dates": 0,
+      "models": {},
+      "ready": false
+    }
+  },
+  "counts": {
+    "ledger_rows": 0,
+    "outcome_rows": 0
+  }
+}
