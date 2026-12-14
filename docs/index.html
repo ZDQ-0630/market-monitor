@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>美股规则决策卡</title>
+<meta name="description" content="按事先写好的规则，看今天要不要动、离下一个触发还有多远。只整理规则状态和统计事实，不是投资建议。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='14' width='26' height='5' rx='2.5' fill='%23999'/%3E%3Crect x='19' y='9' width='2.5' height='15' fill='%23191919'/%3E%3Ccircle cx='11' cy='16.5' r='4.5' fill='%23257de0'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --page: #ffffff; --ink: #191919; --ink-2: #666666; --ink-3: #8f8f8f;
+  --rule: #e7e7e7; --track: #efefef; --covered: #c9c9c9; --accent: #1757ac;
+  --s1: #257de0; --s2: #f47230; --grid: #e7e7e7; --axis: #c2c2c2;
+  --ok: #0aac23; --ok-bg: #e7f6ea; --ok-ink: #0d6b1c;
+  --warn: #fbb315; --warn-bg: #fff5da; --warn-ink: #7a5200;
+  --crit: #dc3c3d; --crit-bg: #fdecec; --crit-ink: #a32d2d;
+  --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #191919; --ink: #efefef; --ink-2: #9c9c9c; --ink-3: #777777;
+    --rule: #303030; --track: #2b2b2b; --covered: #565656; --accent: #84b9f3;
+    --s1: #338ced; --s2: #e76624; --grid: #303030; --axis: #474747;
+    --ok-bg: #12301a; --ok-ink: #6fd37d; --warn-bg: #3a2e10; --warn-ink: #f5c95c;
+    --crit-bg: #3d1a1a; --crit-ink: #f28b8b;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.65 var(--sans); }
+main { max-width: 720px; margin: 0 auto; padding: 28px 20px 72px; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; margin: 0; }
+h2 { font-size: 20px; line-height: 1.3; margin: 0 0 14px; }
+h3 { font-size: 16px; line-height: 1.4; margin: 0 0 4px; }
+section { padding: 30px 0 6px; border-top: 1px solid var(--rule); margin-top: 26px; }
+.mast { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; color: var(--ink-2); font-size: 13px; }
+.mast b { color: var(--ink); font-weight: 600; font-size: 14px; }
+.small { font-size: 13px; color: var(--ink-2); }
+.num { font-variant-numeric: tabular-nums; }
+.banner { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; }
+.banner.err { background: var(--crit-bg); color: var(--crit-ink); }
+.verdict { padding-top: 22px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 3px 10px 3px 8px; border-radius: 999px; }
+.chip svg { width: 14px; height: 14px; }
+.chip.act { background: var(--crit-bg); color: var(--crit-ink); }
+.chip.pending, .chip.watch { background: var(--warn-bg); color: var(--warn-ink); }
+.chip.quiet { background: var(--ok-bg); color: var(--ok-ink); }
+.verdict h1 { font-size: 32px; line-height: 1.25; margin: 12px 0 10px; letter-spacing: 0.01em; }
+.verdict .cond { margin: 0 0 12px; color: var(--ink); }
+.points { list-style: none; padding: 0; margin: 0; }
+.points li { position: relative; padding-left: 16px; margin: 4px 0; color: var(--ink-2); font-size: 14px; }
+.points li::before { content: ""; position: absolute; left: 2px; top: 0.72em; width: 6px; height: 6px; border-radius: 50%; background: var(--covered); }
+.points li.act { color: var(--ink); }
+.points li.act::before { background: var(--crit); }
+.points li.std::before { background: var(--warn); }
+.row { padding: 16px 0 14px; border-bottom: 1px solid var(--rule); }
+.row:last-child { border-bottom: 0; }
+.row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.row-head .val { font-size: 15px; font-weight: 600; }
+.row p { margin: 4px 0 0; }
+.ruler { position: relative; height: 58px; margin: 6px 6px 0; }
+.ruler .track { position: absolute; left: 0; right: 0; top: 24px; height: 8px; border-radius: 4px; background: var(--track); }
+.ruler .covered { position: absolute; top: 24px; height: 8px; border-radius: 4px; background: var(--covered); }
+.ruler .gap { position: absolute; top: 27px; height: 2px; background-image: linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 10px); background-size: 10px 2px; }
+.ruler .tick { position: absolute; top: 18px; width: 2px; height: 20px; margin-left: -1px; background: var(--ink); }
+.ruler .tick.done { background: var(--ok); }
+.ruler .tick.soft { background: var(--ink-3); width: 1px; margin-left: 0; }
+.ruler .tlabel { position: absolute; top: 40px; font-size: 12px; line-height: 16px; color: var(--ink-2); white-space: nowrap; transform: translateX(-50%); }
+.ruler .tlabel.done { color: var(--ok-ink); }
+.ruler .marker { position: absolute; top: 20px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--page); }
+.ruler .mlabel { position: absolute; top: 0; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; transform: translateX(-50%); }
+.ruler .left { transform: none; }
+.ruler .right { transform: translateX(-100%); }
+.score { display: flex; gap: 6px; align-items: center; margin: 10px 0 4px; position: relative; }
+.score .cell { flex: 1; height: 12px; border-radius: 3px; background: var(--track); }
+.score .cell.on { background: var(--ink); }
+.score .cell.maybe { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); background-image: repeating-linear-gradient(135deg, var(--track) 0 3px, transparent 3px 6px); }
+.score-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
+.dims { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+.dims td { padding: 7px 6px 7px 0; vertical-align: top; border-top: 1px solid var(--rule); }
+.dims td:first-child { white-space: nowrap; width: 3.4em; font-weight: 600; color: var(--ink); }
+.dims td:nth-child(2) { white-space: nowrap; width: 5.6em; }
+.dims .need { color: var(--ink-2); display: block; }
+.dims .eta { color: var(--accent); display: block; }
+.st { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.st svg { width: 13px; height: 13px; }
+.st.yes { color: var(--ok-ink); } .st.no { color: var(--ink-2); } .st.ask { color: var(--warn-ink); }
+.keys { display: grid; gap: 4px; }
+.subhead { font-size: 14px; font-weight: 600; margin-top: 12px; }
+.engine-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px 28px; }
+.eng h3 { font-family: var(--sans); font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.key-line { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+.range-row { margin-bottom: 10px; }
+.range-head { display: flex; justify-content: space-between; gap: 8px; }
+.range { position: relative; height: 42px; margin: 6px 0 0; }
+.range .axis { position: absolute; left: 0; right: 0; top: 14px; height: 1px; background: var(--grid); }
+.range .zero { position: absolute; top: 4px; width: 1px; height: 20px; background: var(--axis); }
+.range .bar { position: absolute; top: 9px; height: 10px; border-radius: 5px; opacity: 0.28; }
+.range .med { position: absolute; top: 5px; width: 3px; height: 18px; margin-left: -1.5px; border-radius: 2px; }
+.range .rl { position: absolute; top: 24px; font-size: 12px; color: var(--ink-2); white-space: nowrap; transform: translateX(-50%); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 14px; margin-top: 6px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.kv dd .base { color: var(--ink-2); font-size: 12px; margin-left: 4px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+.tag { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--track); color: var(--ink-2); }
+.tag.good { background: var(--ok-bg); color: var(--ok-ink); }
+.tag.weak { background: var(--warn-bg); color: var(--warn-ink); }
+.tag.none { background: var(--crit-bg); color: var(--crit-ink); }
+.map { margin: 12px 0 0; padding: 0; list-style: none; }
+.map li { margin: 8px 0; font-size: 14px; }
+.map .why { display: block; font-size: 12px; color: var(--ink-2); }
+.chart-block { margin: 8px 0 26px; }
+.chart-block h3 { font-family: var(--sans); font-size: 15px; font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); margin: 4px 0 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart { position: relative; height: 250px; }
+.chart.mini { height: 150px; }
+.multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 20px; }
+.multiples h4 { margin: 0; font-size: 13px; font-weight: 600; }
+.multiples p { margin: 0 0 2px; font-size: 12px; color: var(--ink-2); }
+details { margin-top: 6px; font-size: 13px; }
+summary { cursor: pointer; color: var(--accent); width: fit-content; }
+.tbl-wrap { overflow-x: auto; margin-top: 6px; }
+table.data { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; min-width: 100%; }
+table.data th, table.data td { padding: 4px 10px 4px 0; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data th { color: var(--ink-2); font-weight: 600; }
+.board { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 8px 14px; align-items: center; font-size: 14px; }
+.meter { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.board .aux { color: var(--ink-2); }
+footer { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-2); }
+footer p { margin: 6px 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 480px) {
+  main { padding: 20px 16px 60px; }
+  .verdict h1 { font-size: 27px; }
+  .board { grid-template-columns: minmax(0, 1fr) 70px auto; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite">
+  <div class="mast"><b>美股规则决策卡</b><span id="mast-meta">正在读取数据……</span></div>
+  <div id="banners"></div>
+  <div id="content"></div>
+  <footer>
+    <p>这页只整理规则状态和统计事实，不是持牌投资建议，也不会替你下单。规则写在 <a href="https://github.com/ZDQ-0630/market-monitor/blob/main/config/ips.yaml">config/ips.yaml</a>，预测规格在 <a href="https://github.com/ZDQ-0630/market-monitor/blob/main/forecast/forecast_spec.yaml">forecast_spec.yaml</a>，历史回放的结论在 <a href="https://github.com/ZDQ-0630/market-monitor/blob/main/forecast/research/README.md">research/README.md</a>。</p>
+    <p>数据由 GitHub Actions 在每个美股交易日收盘后更新，页面打开时读取最新一份。代码：<a href="https://github.com/ZDQ-0630/market-monitor">ZDQ-0630/market-monitor</a>。</p>
+  </footer>
+</main>
+<script src="vendor/chart.umd.min.js"></script>
+<script>
+"use strict";
+const SOURCES = [
+  "https://raw.githubusercontent.com/ZDQ-0630/market-monitor/main/docs/dashboard.json",
+  "./dashboard.json",
+];
+const ICON = {
+  check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cross: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  ask: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.3 6.4a1.8 1.8 0 1 1 2.6 1.6c-.6.3-.9.7-.9 1.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.6" r="0.9" fill="currentColor"/></svg>',
+  alert: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l6 11H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.6" r="0.9" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+const CHIP = { act: ["需要操作", "alert"], pending: ["待复核", "ask"], watch: ["观察", "pause"], quiet: ["无事", "check"] };
+
+// ---------- 小工具 ----------
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "style") n.setAttribute("style", v);
+    else if (k === "html") n.innerHTML = v;            // 只用于本文件里写死的图标
+    else n.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    n.append(c instanceof Node ? c : document.createTextNode(fixMinus(String(c))));
+  }
+  return n;
+}
+const minus = (s) => s.replace(/^-/, "−");
+const fixMinus = (s) => s.replace(/(^|[^\d\w.])-(?=\d)/g, "$1−");   // 负号用 −，日期里的连字符不动
+function pct(x, d = 1, sign = false) {
+  if (x === null || x === undefined || Number.isNaN(x)) return "—";
+  const v = (x * 100).toFixed(d);
+  return minus((sign && x > 0 ? "+" : "") + v) + "%";
+}
+function num(x, d = 2, sign = false) {
+  if (x === null || x === undefined || Number.isNaN(x)) return "—";
+  return minus((sign && x > 0 ? "+" : "") + Number(x).toFixed(d));
+}
+function partsIn(tz, date = new Date()) {
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const p = Object.fromEntries(f.formatToParts(date).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+function dayDiff(a, b) {           // b − a，按日历日
+  const [y1, m1, d1] = a.split("-").map(Number), [y2, m2, d2] = b.split("-").map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+}
+const short = (iso) => (iso ? iso.slice(5) : "—");
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function status(ok) {
+  if (ok === 1 || ok === true) return el("span", { class: "st yes", html: ICON.check + "满足" });
+  if (ok === 0 || ok === false) return el("span", { class: "st no", html: ICON.cross + "未满足" });
+  return el("span", { class: "st ask", html: ICON.ask + "以复核为准" });
+}
+
+// ---------- 刻度尺 ----------
+// opts: {min, max, value, valueLabel, ticks:[{at, label, done, soft}], target, reverse}
+function ruler(opts, aria) {
+  const { min, max, reverse } = opts;
+  const pos = (v) => {
+    const p = ((v - min) / (max - min)) * 100;
+    return Math.max(0, Math.min(100, reverse ? 100 - p : p));
+  };
+  const r = el("div", { class: "ruler", role: "img", "aria-label": aria });
+  r.append(el("div", { class: "track" }));
+  const start = reverse ? pos(max) : pos(min), cur = pos(opts.value);
+  r.append(el("div", { class: "covered", style: `left:${Math.min(start, cur)}%;width:${Math.abs(cur - start)}%` }));
+  if (opts.target !== undefined && opts.target !== null) {
+    const t = pos(opts.target);
+    r.append(el("div", { class: "gap", style: `left:${Math.min(t, cur)}%;width:${Math.abs(t - cur)}%` }));
+  }
+  for (const t of opts.ticks || []) {
+    const p = pos(t.at);
+    r.append(el("div", { class: "tick" + (t.done ? " done" : "") + (t.soft ? " soft" : ""), style: `left:${p}%` }));
+    if (t.label) {
+      const edge = p < 6 ? " left" : p > 94 ? " right" : "";
+      r.append(el("div", { class: "tlabel" + (t.done ? " done" : "") + edge, style: `left:${p}%` }, t.label));
+    }
+  }
+  r.append(el("div", { class: "marker", style: `left:${cur}%` }));
+  const edge = cur < 8 ? " left" : cur > 92 ? " right" : "";
+  r.append(el("div", { class: "mlabel" + edge, style: `left:${cur}%` }, opts.valueLabel));
+  return r;
+}
+
+// ---------- 读取数据 ----------
+async function load() {
+  const bust = Math.floor(Date.now() / 300000);
+  const tries = SOURCES.map((u) => fetch(`${u}?v=${bust}`, { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))));
+  const res = await Promise.allSettled(tries);
+  const ok = res.filter((x) => x.status === "fulfilled").map((x) => x.value);
+  if (!ok.length) throw new Error(res.map((x) => x.reason && x.reason.message).join("；"));
+  ok.sort((a, b) => String(b.generated_at_utc || "").localeCompare(String(a.generated_at_utc || "")));
+  return ok[0];
+}
+
+// ---------- 各部分 ----------
+function renderMast(d) {
+  const sgt = d.generated_at_utc ? partsIn("Asia/Singapore", new Date(d.generated_at_utc)) : null;
+  document.getElementById("mast-meta").textContent =
+    `数据：美东 ${d.data_date} 收盘　更新：新加坡 ${sgt ? short(sgt.date) + " " + sgt.time : "—"}`;
+  const ny = partsIn("America/New_York");
+  const lag = (d.sessions_after || []).filter((s) => s < ny.date || (s === ny.date && ny.time >= "16:15"));
+  const box = document.getElementById("banners");
+  if (lag.length) {
+    box.append(el("p", { class: "banner" },
+      `数据停在美东 ${d.data_date} 收盘，之后已有 ${lag.length} 个交易日收盘（${lag.map(short).join("、")}）还没更新。` +
+      "GitHub 的定时运行常晚几个小时，下面的结论可能已经过期。"));
+  }
+}
+
+function renderVerdict(d) {
+  const v = d.verdict;
+  const [label, icon] = CHIP[v.status] || CHIP.watch;
+  const s = el("div", { class: "verdict" });
+  s.append(el("span", { class: `chip ${v.status}`, html: ICON[icon] + label }));
+  s.append(el("h1", {}, v.headline));
+  if (v.pending) s.append(el("p", { class: "cond" }, v.pending + "。"));
+  const ul = el("ul", { class: "points" });
+  for (const a of v.actions || []) ul.append(el("li", { class: "act" }, a));
+  for (const a of v.standing || []) ul.append(el("li", { class: "std" }, a));
+  for (const a of v.notes || []) ul.append(el("li", {}, a));
+  for (const a of v.watch || []) ul.append(el("li", {}, "观察：" + a));
+  s.append(ul);
+  return s;
+}
+
+function rowHead(title, value) {
+  return el("div", { class: "row-head" }, el("h3", {}, title), value ? el("span", { class: "val num" }, value) : null);
+}
+
+function renderEntry(d) {
+  const e = d.entry_plan;
+  if (!e) return null;
+  const frag = [];
+  if (e.second_half) {
+    const r = el("div", { class: "row" }, rowHead("建仓第二半", `第一半已于 ${e.first_half.triggered_on} 触发`));
+    const ul = el("ul", { class: "points" });
+    for (const s of e.second_half) ul.append(el("li", { class: s.due ? "act" : "" }, `${s.date}：买入计划总额的 ${pct(s.weight, 1)}${s.due ? "（已到期）" : ""}`));
+    r.append(ul);
+    return [r];
+  }
+  const f = e.first_half;
+  // 得分
+  const r1 = el("div", { class: "row" }, rowHead("建仓第一半：抄底框架得分", `${f.data_score} 分 + 待复核 ${f.max_possible - f.data_score} 分 / 需要 ${f.trigger_score}`));
+  r1.append(el("p", { class: "small" }, `得分 ≥ ${f.trigger_score}/6 就买计划总额的 ${pct(f.weight, 0)}。价格、恐慌、信用、宏观由程序计算；政策、主线由 Claude 每个交易日复核，这页看不到复核结果。`));
+  const sc = el("div", { class: "score", role: "img", "aria-label": `已确定 ${f.data_score} 分，最多 ${f.max_possible} 分，需要 ${f.trigger_score} 分` });
+  for (let i = 0; i < 6; i++) sc.append(el("div", { class: "cell" + (i < f.data_score ? " on" : i < f.max_possible ? " maybe" : "") }));
+  r1.append(sc);
+  r1.append(el("div", { class: "score-legend" }, el("span", {}, "实心：已满足　斜线：以复核为准"), el("span", {}, `需要 ${f.trigger_score} 格`)));
+  const tb = el("table", { class: "dims" });
+  for (const dm of f.dims) {
+    const cell = el("td", {}, dm.now || "", dm.need ? el("span", { class: "need" }, "条件：" + dm.need) : null, dm.eta ? el("span", { class: "eta" }, dm.eta) : null);
+    tb.append(el("tr", {}, el("td", {}, dm.name), el("td", {}, status(dm.ok)), cell));
+  }
+  r1.append(tb);
+  frag.push(r1);
+  // 大涨提前买
+  const et = f.early_trigger;
+  if (et && et.vs_ma200 !== null) {
+    const v = et.vs_ma200;
+    const r2 = el("div", { class: "row" }, rowHead("大涨提前买", et.met ? "已满足" : `${et.days_above}/${et.required} 天`));
+    const lo = Math.min(-0.15, v - 0.02), hi = Math.max(0.05, v + 0.02);
+    r2.append(ruler({ min: lo, max: hi, value: v, valueLabel: `${et.ticker} ${pct(v, 1, true)}`, target: 0,
+      ticks: [{ at: 0, label: `200 日线 ${num(et.ma200, 2)}` }] }, `${et.ticker} 相对 200 日线 ${pct(v, 1, true)}`));
+    r2.append(el("p", {}, et.met
+      ? `${et.ticker} 已连续 ${et.days_above} 个交易日收在 200 日线上方，条件满足。`
+      : (v < 0 ? `${et.ticker} 收盘 ${num(et.close, 2)}，还要涨 ${pct(et.rise_needed, 1)} 才回到 200 日线，然后连续 ${et.required} 个交易日收在线上（现在 ${et.days_above}/${et.required}）。`
+              : `${et.ticker} 已在 200 日线上方，再连续收在线上 ${et.required - et.days_above} 个交易日就满足（现在 ${et.days_above}/${et.required}）。`)));
+    frag.push(r2);
+  }
+  // 截止日
+  const today = partsIn("Asia/Singapore").date;
+  const left = dayDiff(today, f.deadline);
+  const r3 = el("div", { class: "row" }, rowHead("截止日照买", left > 0 ? `还剩 ${left} 天` : "已到期"));
+  if (e.confirmed) {
+    const total = dayDiff(e.confirmed, f.deadline), gone = Math.max(0, Math.min(total, dayDiff(e.confirmed, today)));
+    r3.append(ruler({ min: 0, max: total, value: gone, valueLabel: `今天 ${short(today)}`, target: total,
+      ticks: [{ at: 0, label: `计划确认 ${short(e.confirmed)}`, soft: true }, { at: total, label: `截止 ${f.deadline}` }] }, `距截止日还剩 ${left} 天`));
+  }
+  r3.append(el("p", {}, left > 0 ? `到 ${f.deadline} 得分还不够、也没有大涨提前买的话，当天照买第一半。` : "已到截止日：按计划照买第一半。"));
+  frag.push(r3);
+  return frag;
+}
+
+function renderLadder(d) {
+  return (d.ladder || []).map((L) => {
+    const nx = L.next;
+    const r = el("div", { class: "row" }, rowHead(`抄底阶梯 ${L.ticker}`, `距高点 ${pct(L.drawdown, 1)}`));
+    const deepest = Math.min(-0.35, (L.drawdown || 0) - 0.03);
+    const ticks = L.rungs.map((g) => ({ at: g.drawdown, label: `${pct(g.drawdown, 0)}${g.hit ? " 已触发" : ` ${g.multiple}×`}`, done: g.hit }));
+    r.append(ruler({ min: deepest, max: 0, value: L.drawdown, valueLabel: `现在 ${pct(L.drawdown, 1)}`, reverse: true,
+      target: nx ? nx.drawdown : null, ticks }, `${L.ticker} 距高点 ${pct(L.drawdown, 1)}`));
+    r.append(el("p", {}, nx
+      ? `第 ${nx.n} 档在 ${num(nx.price, 2)}（距高点 ${pct(nx.drawdown, 0)}，额外投入 ${nx.multiple}× 月定投额）：从现在的 ${num(L.close, 2)} 还要再跌 ${pct(-nx.further, 1)}。`
+      : "三档都已触发。"));
+    r.append(el("p", { class: "small" }, `高点 ${num(L.high, 2)}；收盘回到 ${num(L.reset_price, 2)} 以上（距高点 ${pct(L.reset_within, 0)} 以内）时阶梯重置。`));
+    return r;
+  });
+}
+
+function renderKeys(d) {
+  const k = d.two_key;
+  const r = el("div", { class: "row" }, rowHead("降风险：两把钥匙", k.active ? "已触发" : (k.trend.on && k.macro_on ? "两把都转动" : "未触发")));
+  r.append(el("p", { class: "small" }, "两把同时转动才触发：新增资金全部买 VOO、卫星仓停止加仓；核心仓不卖。"));
+  const t = k.trend;
+  r.append(el("div", { class: "subhead" }, "趋势钥匙：", t.on ? "已转动" : t.on === false ? "未转动" : "数据不足"));
+  r.append(el("p", {}, `${t.ticker} ${t.month ? t.month.replace("-", " 年 ") + " 月" : ""}月末收盘${t.on ? "低于" : "高于"} ${t.ma_months} 个月均线（约 ${num(t.ma, 2)}）；现价 ${num(t.close, 2)}，比均线${t.close_vs_ma < 0 ? "低" : "高"} ${pct(Math.abs(t.close_vs_ma), 1)}。${t.on ? "下个月末收盘重新站上均线才解除。" : ""}`));
+  const c = k.credit;
+  r.append(el("div", { class: "subhead" }, "宏观钥匙之一：高收益债利差", c.on ? "（已满足）" : ""));
+  if (c.value !== null) {
+    const lo = Math.min(-0.5, c.value - 0.2), hi = Math.max(1.5, c.value + 0.2);
+    r.append(ruler({ min: lo, max: hi, value: c.value, valueLabel: `${num(c.value, 2, true)}pp`, target: c.threshold,
+      ticks: [{ at: 0, label: "12 个月均值", soft: true }, { at: c.threshold, label: `阈值 +${num(c.threshold, 1)}pp` }] }, `利差比 12 个月均值高 ${num(c.value, 2)} 个百分点`));
+    r.append(el("p", {}, `利差 ${num(c.hy, 2)}%，12 个月均值 ${num(c.mean12, 2)}%，高 ${num(c.value, 2)} 个百分点；${c.on ? "已达到" : `离 ${num(c.threshold, 1)} 还差 ${num(c.threshold - c.value, 2)}`}。`,
+      c.history_days !== null && c.history_days < 260 ? el("span", { class: "small" }, "（利差历史不到一年，均值不可靠）") : null));
+  }
+  const s = k.sahm;
+  r.append(el("div", { class: "subhead" }, "宏观钥匙之二：Sahm 指标", s.on ? "（已满足）" : ""));
+  if (s.value !== null) {
+    r.append(ruler({ min: Math.min(-0.3, s.value - 0.1), max: Math.max(0.8, s.value + 0.1), value: s.value, valueLabel: num(s.value, 2), target: s.threshold,
+      ticks: [{ at: 0, label: "0", soft: true }, { at: s.threshold, label: `阈值 ${num(s.threshold, 1)}` }] }, `Sahm ${num(s.value, 2)}`));
+    r.append(el("p", {}, `最新 ${num(s.value, 2)}（${s.as_of ? s.as_of.slice(0, 7) : ""}）；${s.on ? "已达到" : `离 ${num(s.threshold, 1)} 还差 ${num(s.threshold - s.value, 2)}`}。`));
+  }
+  r.append(el("p", { class: "small" }, `宏观钥匙（利差或 Sahm 任一满足）：${k.macro_on ? "已转动" : "未转动"}。`));
+  return r;
+}
+
+function rangeRow(label, q, color, lo, hi) {
+  const box = el("div", { class: "range-row" });
+  box.append(el("div", { class: "small range-head" }, el("span", {}, label), q ? el("span", { class: "num" }, `中位数 ${num(q.q50, 1, true)}%`) : null));
+  if (!q) { box.append(el("p", { class: "small" }, "暂无")); return box; }
+  const pos = (v) => ((v - lo) / (hi - lo)) * 100;
+  const r = el("div", { class: "range", role: "img", "aria-label": `${label}：80% 区间 ${num(q.q10, 1)}% 到 ${num(q.q90, 1)}%，中位数 ${num(q.q50, 1)}%` });
+  r.append(el("div", { class: "axis" }), el("div", { class: "zero", style: `left:${pos(0)}%` }));
+  r.append(el("div", { class: "bar", style: `left:${pos(q.q10)}%;width:${pos(q.q90) - pos(q.q10)}%;background:${color}` }));
+  r.append(el("div", { class: "med", style: `left:${pos(q.q50)}%;background:${color}` }));
+  r.append(el("div", { class: "rl", style: `left:${pos(q.q10)}%` }, num(q.q10, 1, true) + "%"));
+  r.append(el("div", { class: "rl", style: `left:${pos(q.q90)}%` }, num(q.q90, 1, true) + "%"));
+  box.append(r);
+  return box;
+}
+
+function renderEngine(d) {
+  const g = d.engine;
+  const s = el("section", {}, el("h2", {}, "如果现在买入：引擎参考"));
+  if (g.status === "awaiting") {
+    s.append(el("p", {}, "预测引擎还没有发布第一批预测。日度预测在每个美股交易日收盘后发布，周度预测（区间和回撤概率）在每周最后一个交易日收盘后发布。"));
+  } else {
+    const grid = el("div", { class: "engine-grid" });
+    const all = g.tickers.flatMap((t) => [t.q_20d, t.q_65d]).filter(Boolean);
+    const lo = Math.min(-0.25 * 100, ...all.map((q) => q.q10 - 3)), hi = Math.max(0.25 * 100, ...all.map((q) => q.q90 + 3));
+    g.tickers.forEach((t, i) => {
+      const color = i === 0 ? cssVar("--s1") : cssVar("--s2");
+      const box = el("div", { class: "eng" });
+      box.append(el("h3", {}, el("span", { class: "key-line", style: `background:${color}` }), `${t.ticker}（代表 ${t.proxy_for}）`));
+      if (!t.weekly_date) box.append(el("p", { class: "small" }, "周度预测要等本周最后一个交易日收盘后发布。"));
+      box.append(rangeRow("未来 20 个交易日，80% 的收益落在", t.q_20d, color, lo, hi));
+      box.append(rangeRow("未来 65 个交易日（约一个季度）", t.q_65d, color, lo, hi));
+      const dl = el("dl", { class: "kv" });
+      const prob = (x) => (x ? [el("span", {}, pct(x.p, 0)), el("span", { class: "base" }, `平时 ${pct(x.base, 0)}`)] : "—");
+      dl.append(el("dt", {}, "20 天内曾跌 5%"), el("dd", {}, prob(t.dd5_20d)));
+      dl.append(el("dt", {}, "20 天内曾跌 10%"), el("dd", {}, prob(t.dd10_20d)));
+      dl.append(el("dt", {}, "65 天内曾跌 10%"), el("dd", {}, prob(t.dd10_65d)));
+      dl.append(el("dt", {}, "预测波动（年化）"), el("dd", {}, t.vol_1d !== null ? `明天 ${num(t.vol_1d, 0)}%` : "—", t.vol_20d !== null ? `，20 天 ${num(t.vol_20d, 0)}%` : ""));
+      box.append(dl);
+      box.append(el("p", { class: "small" }, `日度 ${t.daily_date || "—"}，周度 ${t.weekly_date || "—"}（美东收盘）`));
+      grid.append(box);
+    });
+    s.append(grid);
+    const groups = {};
+    for (const m of g.mapping || []) (groups[`${m.ticker}|${m.rung}`] = groups[`${m.ticker}|${m.rung}`] || []).push(m);
+    if (Object.keys(groups).length) {
+      s.append(el("div", { class: "subhead" }, "离下一档有多近"));
+      const ul = el("ul", { class: "map" });
+      for (const ms of Object.values(groups)) {
+        const m0 = ms[0];
+        const li = el("li", {}, `${m0.ticker} 第 ${m0.rung} 档还要再跌 ${pct(-m0.further, 1)}。`);
+        if (!m0.target) { li.append(el("span", { class: "why" }, m0.note)); ul.append(li); continue; }
+        li.append(`最接近的已登记目标是 ${m0.proxy} 期间曾跌 ${pct(m0.threshold, 0)}：`);
+        ms.forEach((m, i) => {
+          li.append(`${i ? "；" : ""}${m.horizon} 天内 `, el("b", {}, m.p !== null ? pct(m.p, 0) : "—"), m.base !== null ? `（平时 ${pct(m.base, 0)}）` : "");
+        });
+        li.append(el("span", { class: "why" }, m0.note));
+        ul.append(li);
+      }
+      s.append(ul);
+    }
+  }
+  const tags = el("div", { class: "tags", "aria-label": "可信度（历史回放 v1）" });
+  for (const c of g.credibility) tags.append(el("span", { class: "tag " + c.grade, title: c.text }, `${c.name}：${{ good: "可信", fair: "略好于历史", weak: "不稳", none: "无预测力" }[c.grade]}`));
+  s.append(tags);
+  s.append(el("p", { class: "small" }, "概率是“同样波动档位”下的历史频率，“平时”是不分档的历史频率；两者差得越多，当前环境越不寻常。区间和概率都只是统计参考，不改变任何规则。"));
+  const ul = el("ul", { class: "points" });
+  for (const c of g.credibility) ul.append(el("li", {}, `${c.name}：${c.text}`));
+  s.append(el("details", {}, el("summary", {}, "可信度依据（历史回放 1950–2026）"), ul));
+  return s;
+}
+
+// ---------- 历史图 ----------
+const charts = [];
+function chartTheme() {
+  return { ink: cssVar("--ink"), ink2: cssVar("--ink-2"), grid: cssVar("--grid"), axis: cssVar("--axis"), page: cssVar("--page"),
+    s1: cssVar("--s1"), s2: cssVar("--s2"), sans: cssVar("--sans") };
+}
+const refLines = {            // 参考线画在数据线下面；名字画在上面，带底色，保证看得清
+  id: "refLines",
+  beforeDatasetsDraw(chart, _a, o) {
+    if (!o || !o.lines) return;
+    const { ctx, chartArea: a, scales: { y } } = chart;
+    for (const l of o.lines) {
+      const py = y.getPixelForValue(l.value);
+      if (py < a.top - 1 || py > a.bottom + 1) continue;
+      ctx.save();
+      ctx.strokeStyle = o.color; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(a.left, py); ctx.lineTo(a.right, py); ctx.stroke();
+      ctx.restore();
+    }
+  },
+  afterDatasetsDraw(chart, _a, o) {
+    if (!o || !o.lines) return;
+    const { ctx, chartArea: a, scales: { y } } = chart;
+    ctx.save();
+    ctx.font = `11px ${o.font}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (const l of o.lines) {
+      if (!l.label) continue;
+      const py = y.getPixelForValue(l.value);
+      if (py < a.top - 1 || py > a.bottom + 1) continue;
+      const text = fixMinus(l.label), w = ctx.measureText(text).width, x = a.left + 4, top = py - 16;
+      ctx.fillStyle = o.halo; ctx.fillRect(x - 3, top - 6, w + 6, 13);
+      ctx.fillStyle = o.color; ctx.fillText(text, x, top);
+    }
+    ctx.restore();
+  },
+};
+const crosshair = {
+  id: "crosshair",
+  afterDatasetsDraw(chart, _a, o) {
+    const act = chart.tooltip && chart.tooltip.getActiveElements ? chart.tooltip.getActiveElements() : [];
+    if (!act.length) return;
+    const { ctx, chartArea: a } = chart, x = act[0].element.x;
+    ctx.save(); ctx.strokeStyle = o.color; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke(); ctx.restore();
+  },
+};
+const endLabels = {
+  id: "endLabels",
+  afterDatasetsDraw(chart, _a, o) {
+    if (!o || !o.items) return;
+    const { ctx } = chart;
+    const pts = o.items.map((it) => {
+      const meta = chart.getDatasetMeta(it.dataset), last = meta.data[meta.data.length - 1];
+      return last ? { y: last.y, x: last.x, text: it.text } : null;
+    }).filter(Boolean);
+    if (pts.length === 2 && Math.abs(pts[0].y - pts[1].y) < 14) return;   // 太近就不标，图例负责
+    ctx.save(); ctx.font = `600 11px ${o.font}`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (const p of pts) {
+      const text = fixMinus(p.text), w = ctx.measureText(text).width, x = p.x - 6, y = p.y - 12;
+      ctx.fillStyle = o.halo; ctx.fillRect(x - w - 3, y - 7, w + 6, 14);
+      ctx.fillStyle = o.color; ctx.fillText(text, x, y);
+    }
+    ctx.restore();
+  },
+};
+function baseOptions(th, yfmt, extra = {}) {
+  return {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: "index", intersect: false },
+    layout: { padding: { top: 6, right: 4 } },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: th.page, titleColor: th.ink2, bodyColor: th.ink, borderColor: th.axis, borderWidth: 1,
+        padding: 8, boxWidth: 12, boxHeight: 3, usePointStyle: false, displayColors: true,
+        titleFont: { family: th.sans, size: 12, weight: "400" }, bodyFont: { family: th.sans, size: 13, weight: "600" },
+        callbacks: { label: (c) => `${yfmt(c.parsed.y)}  ${c.dataset.label}` },
+      },
+      crosshair: { color: th.axis },
+      ...extra.plugins,
+    },
+    scales: {
+      x: { grid: { display: false }, border: { color: th.axis },
+        ticks: { color: th.ink2, maxTicksLimit: 6, maxRotation: 0, autoSkipPadding: 18, font: { family: th.sans, size: 11 },
+          callback(v) { const l = String(this.getLabelForValue(v)); return l.length > 7 ? l.slice(0, 7) : l; } } },
+      y: { grid: { color: th.grid }, border: { display: false }, ticks: { color: th.ink2, maxTicksLimit: 6, callback: yfmt, font: { family: th.sans, size: 11 } }, ...extra.y },
+    },
+  };
+}
+function monthEnds(dates) {        // 每个月最后一个交易日的下标，加上最后一天
+  const idx = [];
+  for (let i = 0; i < dates.length; i++) if (i === dates.length - 1 || dates[i].slice(0, 7) !== dates[i + 1].slice(0, 7)) idx.push(i);
+  return idx;
+}
+function table(headers, rows) {
+  const t = el("table", { class: "data" });
+  t.append(el("thead", {}, el("tr", {}, headers.map((h) => el("th", {}, h)))));
+  const tb = el("tbody", {});
+  for (const r of rows) tb.append(el("tr", {}, r.map((c) => el("td", {}, c))));
+  t.append(tb);
+  return el("details", {}, el("summary", {}, "查看数据表"), el("div", { class: "tbl-wrap" }, t));
+}
+
+function renderHistory(d) {
+  const h = d.history || {};
+  const s = el("section", {}, el("h2", {}, "历史"));
+  const blocks = [];
+  if (h.drawdown) {
+    const tickers = Object.keys(h.drawdown.series);
+    const b = el("div", { class: "chart-block" }, el("h3", {}, "距高点回撤和抄底阶梯（近两年）"));
+    const lg = el("div", { class: "legend" });
+    tickers.forEach((t, i) => {
+      const v = h.drawdown.series[t][h.drawdown.series[t].length - 1];
+      lg.append(el("span", {}, el("span", { class: "key-line", style: `background:var(${i ? "--s2" : "--s1"})` }), `${t} ${pct(v, 1)}`));
+    });
+    lg.append(el("span", {}, el("span", { class: "key-line", style: "background:transparent;border-top:2px dashed var(--ink-2);height:0" }), "阶梯档位"));
+    b.append(lg);
+    const c = el("canvas", { "aria-label": "QQQM 和 VOO 距历史高点的回撤，以及抄底阶梯三档", role: "img" });
+    b.append(el("div", { class: "chart" }, c));
+    const me = monthEnds(h.drawdown.dates);
+    b.append(table(["日期", ...tickers], me.map((i) => [h.drawdown.dates[i], ...tickers.map((t) => pct(h.drawdown.series[t][i], 1))])));
+    blocks.push(b);
+    charts.push({ canvas: c, make: (th) => {
+      const levels = h.drawdown.levels.map((lv, i) => ({ value: lv * 100, label: `第 ${i + 1} 档（${h.drawdown.multiples[i]}×）` }));
+      const ymin = Math.min(-35, Math.floor(Math.min(...tickers.flatMap((t) => h.drawdown.series[t].filter((x) => x !== null))) * 100 / 5) * 5 - 5);
+      return new Chart(c, {
+        type: "line",
+        data: { labels: h.drawdown.dates, datasets: tickers.map((t, i) => ({ label: t, data: h.drawdown.series[t].map((x) => (x === null ? null : x * 100)),
+          borderColor: i ? th.s2 : th.s1, backgroundColor: i ? th.s2 : th.s1, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4,
+          pointHoverBorderColor: th.page, pointHoverBorderWidth: 2, tension: 0, spanGaps: true })) },
+        options: baseOptions(th, (v) => minus(Number(v).toFixed(0)) + "%", {
+          y: { min: ymin, max: 0, ticks: { color: th.ink2, stepSize: 10, includeBounds: false, callback: (v) => minus(Number(v).toFixed(0)) + "%", font: { family: th.sans, size: 11 } } },
+          plugins: { refLines: { lines: levels, color: th.ink2, halo: th.page, font: th.sans },
+            endLabels: { items: tickers.map((t, i) => ({ dataset: i, text: `${t} ${pct(h.drawdown.series[t][h.drawdown.series[t].length - 1], 1)}` })), color: th.ink, halo: th.page, font: th.sans } },
+        }),
+        plugins: [refLines, crosshair, endLabels],
+      });
+    } });
+  }
+  if (h.two_key) {
+    const m = h.two_key.months;
+    const b = el("div", { class: "chart-block" }, el("h3", {}, `两把钥匙（近 ${m.length} 个月，月末读数）`));
+    const mult = el("div", { class: "multiples" });
+    const specs = [
+      { key: "trend_vs_ma", title: "趋势：QQQ 月末相对 10 个月均线", note: "低于 0 = 趋势钥匙转动", fmt: (v) => minus(Number(v).toFixed(0)) + "%", scale: 100, type: "bar", ref: null },
+      { key: "credit_gap", title: "信用：高收益债利差 − 12 个月均值", note: `≥ ${h.two_key.credit_threshold}pp 算转动`, fmt: (v) => minus(Number(v).toFixed(1)) + "pp", scale: 1, type: "line", ref: h.two_key.credit_threshold },
+      { key: "sahm", title: "就业：Sahm 指标", note: `≥ ${h.two_key.sahm_threshold} 算转动`, fmt: (v) => minus(Number(v).toFixed(1)), scale: 1, type: "line", ref: h.two_key.sahm_threshold },
+    ];
+    for (const sp of specs) {
+      const c = el("canvas", { "aria-label": sp.title, role: "img" });
+      mult.append(el("div", {}, el("h4", {}, sp.title), el("p", {}, sp.note), el("div", { class: "chart mini" }, c)));
+      charts.push({ canvas: c, make: (th) => {
+        const data = m.map((r) => (r[sp.key] === null ? null : r[sp.key] * sp.scale));
+        const vals = data.filter((x) => x !== null);
+        const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals, sp.ref ?? 0);
+        return new Chart(c, {
+          type: sp.type,
+          data: { labels: m.map((r) => r.month), datasets: [{ label: sp.title.split("：")[0], data, borderColor: th.s1, backgroundColor: sp.type === "bar" ? th.s1 : th.s1,
+            borderWidth: sp.type === "bar" ? 0 : 2, pointRadius: sp.type === "bar" ? 0 : 0, pointHoverRadius: 4, pointHoverBorderColor: th.page, pointHoverBorderWidth: 2,
+            borderRadius: 4, borderSkipped: "start", maxBarThickness: 12, spanGaps: true }] },
+          options: baseOptions(th, sp.fmt, {
+            y: { suggestedMin: lo, suggestedMax: hi, grace: "8%",
+              grid: { color: (c) => (c.tick && c.tick.value === 0 ? th.axis : th.grid) },
+              ticks: { color: th.ink2, maxTicksLimit: 5, callback: sp.fmt, font: { family: th.sans, size: 11 } } },
+            plugins: { refLines: { lines: sp.ref !== null ? [{ value: sp.ref, label: `阈值 ${sp.ref}` }] : [], color: th.ink2, halo: th.page, font: th.sans } },
+          }),
+          plugins: [refLines, crosshair],
+        });
+      } });
+    }
+    b.append(mult);
+    b.append(table(["月份", "QQQ 相对均线", "利差 − 均值", "Sahm"], m.map((r) => [r.month, pct(r.trend_vs_ma, 1), r.credit_gap === null ? "—" : num(r.credit_gap, 2, true) + "pp", num(r.sahm, 2)])));
+    b.append(el("p", { class: "small" }, "利差历史不到一年的月份不画（FRED 只提供最近约 3 年的高收益债利差）。Sahm 用当月值，实际要到次月初才公布。"));
+    blocks.push(b);
+  }
+  if (h.ma200) {
+    const b = el("div", { class: "chart-block" }, el("h3", {}, `${h.ma200.ticker} 和 200 日线（近一年）`));
+    b.append(el("div", { class: "legend" }, el("span", {}, el("span", { class: "key-line", style: "background:var(--s1)" }), `${h.ma200.ticker} 收盘`),
+      el("span", {}, el("span", { class: "key-line", style: "background:transparent;border-top:2px dashed var(--ink-2);height:0" }), "200 日线")));
+    const c = el("canvas", { "aria-label": `${h.ma200.ticker} 收盘价和 200 日均线`, role: "img" });
+    b.append(el("div", { class: "chart" }, c));
+    const me = monthEnds(h.ma200.dates);
+    b.append(table(["日期", "收盘", "200 日线", "相对"], me.map((i) => [h.ma200.dates[i], num(h.ma200.close[i], 2), num(h.ma200.ma200[i], 2),
+      h.ma200.ma200[i] ? pct(h.ma200.close[i] / h.ma200.ma200[i] - 1, 1, true) : "—"])));
+    blocks.push(b);
+    charts.push({ canvas: c, make: (th) => new Chart(c, {
+      type: "line",
+      data: { labels: h.ma200.dates, datasets: [
+        { label: `${h.ma200.ticker} 收盘`, data: h.ma200.close, borderColor: th.s1, backgroundColor: th.s1, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointHoverBorderColor: th.page, pointHoverBorderWidth: 2, tension: 0 },
+        { label: "200 日线", data: h.ma200.ma200, borderColor: th.ink2, backgroundColor: th.ink2, borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 3, tension: 0 },
+      ] },
+      options: baseOptions(th, (v) => Number(v).toFixed(0), {}),
+      plugins: [crosshair],
+    }) });
+  }
+  if (!blocks.length) s.append(el("p", { class: "small" }, "这次没有拿到历史数据。"));
+  for (const b of blocks) s.append(b);
+  return s;
+}
+
+function renderBoard(d) {
+  const g = d.engine;
+  const s = el("section", {}, el("h2", {}, "引擎成绩单"));
+  s.append(el("p", { class: "small" }, "每条预测在结果出来前提交到 git，到期自动打分。达到规格里的最少样本之前不下结论。"));
+  const grid = el("div", { class: "board" });
+  for (const b of g.scoreboard || []) {
+    const w = b.need ? Math.min(100, (100 * b.n) / b.need) : 0;
+    grid.append(el("span", { class: b.auxiliary ? "aux" : "" }, b.name, b.auxiliary ? "（附带项）" : ""));
+    grid.append(el("div", { class: "meter", role: "img", "aria-label": `${b.n}/${b.need}` }, el("i", { style: `width:${w}%` })));
+    grid.append(el("span", { class: "num small" }, b.ready ? `${b.skill !== null ? pct(b.skill, 1, true) : "—"}（${b.n} 个）` : `${b.n}/${b.need}`));
+  }
+  s.append(grid);
+  if ((g.late_not_issued || []).length) s.append(el("p", { class: "small" }, `最近一次运行过了截止时间、没有发布：${g.late_not_issued.length} 个标的。`));
+  return s;
+}
+
+function renderIssues(d) {
+  const iss = d.data_issues || [];
+  if (!iss.length) return null;
+  const ul = el("ul", { class: "points" });
+  for (const x of iss) ul.append(el("li", {}, x));
+  return el("details", {}, el("summary", {}, `数据说明（${iss.length} 条）`), ul);
+}
+
+function drawCharts() {
+  const th = chartTheme();
+  for (const c of charts) {
+    if (c.chart) c.chart.destroy();
+    try { c.chart = c.make(th); } catch (e) { console.error(e); }
+  }
+}
+
+async function main() {
+  const content = document.getElementById("content");
+  let d;
+  try {
+    d = await load();
+  } catch (e) {
+    document.getElementById("mast-meta").textContent = "";
+    document.getElementById("banners").append(el("p", { class: "banner err" }, `没拿到数据（${e.message}）。检查网络后刷新页面。`));
+    return;
+  }
+  renderMast(d);
+  content.append(renderVerdict(d));
+  const iss = renderIssues(d);
+  if (iss) content.append(iss);
+  const trig = el("section", {}, el("h2", {}, "离触发还有多远"));
+  for (const r of renderEntry(d) || []) trig.append(r);
+  for (const r of renderLadder(d)) trig.append(r);
+  trig.append(renderKeys(d));
+  content.append(trig);
+  content.append(renderEngine(d));
+  content.append(renderHistory(d));
+  content.append(renderBoard(d));
+  if (window.Chart) {
+    drawCharts();
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawCharts);
+  } else {
+    document.getElementById("banners").append(el("p", { class: "banner" }, "图表库没有加载，历史部分只显示数据表。"));
+  }
+}
+main();
+</script>
+</body>
+</html>
