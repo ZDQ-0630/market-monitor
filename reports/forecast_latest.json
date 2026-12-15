@@ -1,26 +1,12 @@
 {
   "spec_version": "1.0",
-  "generated_at_utc": "2026-12-14T14:52:06Z",
-  "data_date": "2026-12-11",
-  "expected_data_date": "2026-12-11",
+  "generated_at_utc": "2026-12-15T00:41:35Z",
+  "data_date": "2026-12-14",
+  "expected_data_date": "2026-12-14",
   "complete": true,
-  "issued_rows_this_run": 0,
+  "issued_rows_this_run": 41,
   "resolved_rows_this_run": 0,
-  "late_not_issued": [
-    "SPY 2026-12-11（日度、周度）",
-    "QQQ 2026-12-11（日度、周度）",
-    "IWM 2026-12-11（日度、周度）",
-    "XLK 2026-12-11（日度、周度）",
-    "XLF 2026-12-11（日度、周度）",
-    "XLE 2026-12-11（日度、周度）",
-    "XLV 2026-12-11（日度、周度）",
-    "XLY 2026-12-11（日度、周度）",
-    "XLP 2026-12-11（日度、周度）",
-    "XLI 2026-12-11（日度、周度）",
-    "XLB 2026-12-11（日度、周度）",
-    "XLU 2026-12-11（日度、周度）",
-    "SOXX 2026-12-11（日度、周度）"
-  ],
+  "late_not_issued": [],
   "data_issues": [],
   "sources": {
     "SPY": "yfinance",
@@ -40,10 +26,117 @@
     "QQQ_iv": "Yahoo ^VXN"
   },
   "implied_vol_as_of": {
-    "SPY": "2026-12-11",
-    "QQQ": "2026-12-11"
+    "SPY": "2026-12-14",
+    "QQQ": "2026-12-14"
   },
-  "daily": {},
+  "daily": {
+    "SPY": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 24.23,
+        "har": 23.31,
+        "implied": 18.6,
+        "combo": 22.19
+      }
+    },
+    "QQQ": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 36.18,
+        "har": 33.76,
+        "implied": 27.13,
+        "combo": 32.58
+      }
+    },
+    "IWM": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 23.66,
+        "har": 24.41,
+        "combo": 24.04
+      }
+    },
+    "XLK": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 46.61,
+        "har": 41.17,
+        "combo": 43.97
+      }
+    },
+    "XLF": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 19.18,
+        "har": 21.39,
+        "combo": 20.32
+      }
+    },
+    "XLE": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 28.27,
+        "har": 36.2,
+        "combo": 32.48
+      }
+    },
+    "XLV": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 20.07,
+        "har": 18.06,
+        "combo": 19.09
+      }
+    },
+    "XLY": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 24.01,
+        "har": 21.78,
+        "combo": 22.93
+      }
+    },
+    "XLP": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 16.58,
+        "har": 13.41,
+        "combo": 15.08
+      }
+    },
+    "XLI": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 26.42,
+        "har": 27.52,
+        "combo": 26.98
+      }
+    },
+    "XLB": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 25.43,
+        "har": 29.04,
+        "combo": 27.29
+      }
+    },
+    "XLU": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 17.13,
+        "har": 22.02,
+        "combo": 19.73
+      }
+    },
+    "SOXX": {
+      "data_date": "2026-12-14",
+      "vol_1d_ann_pct": {
+        "ewma": 78.65,
+        "har": 64.93,
+        "combo": 72.11
+      }
+    }
+  },
   "weekly": {},
   "scoreboard": {
     "vol_1d": {
@@ -108,7 +201,7 @@
     }
   },
   "counts": {
-    "ledger_rows": 0,
+    "ledger_rows": 41,
     "outcome_rows": 0
   }
 }

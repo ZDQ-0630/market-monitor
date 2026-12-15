@@ -8,17 +8,12 @@
     "trend": true,
     "macro": false
   },
-  "last_data_date": "2026-12-11",
+  "last_data_date": "2026-12-14",
   "last_alerts": [
     {
       "level": "yellow",
       "code": "ONE_KEY",
       "msg": "只有一把钥匙转动（趋势钥匙），不行动，继续观察"
-    },
-    {
-      "level": "yellow",
-      "code": "VIX_INVERT",
-      "msg": "VIX 期限结构倒挂（VIX/VIX3M = 1.02）"
     }
   ]
 }
