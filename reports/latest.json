@@ -1,5 +1,5 @@
 {
-  "run_at_utc": "2026-12-16T09:58:24Z",
+  "run_at_utc": "2026-12-16T11:56:57Z",
   "run_date_sgt": "2026-12-16",
   "level": "yellow",
   "alerts": [
@@ -43,12 +43,12 @@
       "high": 759.6599731445312,
       "drawdown": -0.1683121263086954,
       "ret_1d": -0.01369096184800167,
-      "ma200": 685.4024353027344,
+      "ma200": 685.4024368286133,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.07245792662461281
+      "close_vs_ma_month": -0.07245793493588848
     },
     "SPY": {
       "as_of": "2026-12-14",
@@ -56,12 +56,12 @@
       "high": 779.0900268554688,
       "drawdown": -0.10481463164055682,
       "ret_1d": -0.011144331546502961,
-      "ma200": 733.3246343994141,
+      "ma200": 733.3246334838867,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": false,
-      "close_vs_ma_month": -0.04487292030055734
+      "close_vs_ma_month": -0.04487290433324731
     },
     "SOXX": {
       "as_of": "2026-12-14",
@@ -69,12 +69,12 @@
       "high": 218.1940155029297,
       "drawdown": -0.4071331410617234,
       "ret_1d": -0.03282242534316593,
-      "ma200": 162.1180326461792,
+      "ma200": 162.11803226470948,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.19465608190147654
+      "close_vs_ma_month": -0.19465607042591115
     },
     "SMH": {
       "as_of": "2026-12-14",
@@ -134,12 +134,12 @@
       "high": 36.87074661254883,
       "drawdown": -0.15298705853688066,
       "ret_1d": -0.0126462102163577,
-      "ma200": 33.57131161689758,
+      "ma200": 33.57131162643432,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.06443362159221022
+      "close_vs_ma_month": -0.06443361624647648
     }
   },
   "macro": {
@@ -207,8 +207,8 @@
   },
   "technical": {
     "as_of": "2026-12-14",
-    "rsi14": 40.668152799653875,
-    "vs_ma200": -0.07820580253131149,
+    "rsi14": 40.66815279948696,
+    "vs_ma200": -0.07820580458345816,
     "ma50_above_ma200": true,
     "days_above_ma200": 0,
     "dd_52w": -0.1683121263086954
