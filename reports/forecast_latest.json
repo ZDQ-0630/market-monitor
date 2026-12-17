@@ -1,11 +1,11 @@
 {
   "spec_version": "1.0",
-  "generated_at_utc": "2026-12-15T00:41:35Z",
-  "data_date": "2026-12-14",
-  "expected_data_date": "2026-12-14",
+  "generated_at_utc": "2026-12-17T10:58:05Z",
+  "data_date": "2026-12-16",
+  "expected_data_date": "2026-12-16",
   "complete": true,
   "issued_rows_this_run": 41,
-  "resolved_rows_this_run": 0,
+  "resolved_rows_this_run": 13,
   "late_not_issued": [],
   "data_issues": [],
   "sources": {
@@ -26,114 +26,114 @@
     "QQQ_iv": "Yahoo ^VXN"
   },
   "implied_vol_as_of": {
-    "SPY": "2026-12-14",
-    "QQQ": "2026-12-14"
+    "SPY": "2026-12-16",
+    "QQQ": "2026-12-16"
   },
   "daily": {
     "SPY": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 24.23,
-        "har": 23.31,
-        "implied": 18.6,
-        "combo": 22.19
+        "ewma": 23.67,
+        "har": 24.98,
+        "implied": 17.97,
+        "combo": 22.41
       }
     },
     "QQQ": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 36.18,
-        "har": 33.76,
-        "implied": 27.13,
-        "combo": 32.58
+        "ewma": 34.99,
+        "har": 34.96,
+        "implied": 26.09,
+        "combo": 32.29
       }
     },
     "IWM": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 23.66,
-        "har": 24.41,
-        "combo": 24.04
+        "ewma": 22.95,
+        "har": 25.43,
+        "combo": 24.22
       }
     },
     "XLK": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 46.61,
-        "har": 41.17,
-        "combo": 43.97
+        "ewma": 45.38,
+        "har": 43.46,
+        "combo": 44.43
       }
     },
     "XLF": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 19.18,
-        "har": 21.39,
-        "combo": 20.32
+        "ewma": 19.19,
+        "har": 22.13,
+        "combo": 20.71
       }
     },
     "XLE": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 28.27,
-        "har": 36.2,
-        "combo": 32.48
+        "ewma": 27.99,
+        "har": 39.19,
+        "combo": 34.05
       }
     },
     "XLV": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 20.07,
-        "har": 18.06,
-        "combo": 19.09
+        "ewma": 19.64,
+        "har": 19.15,
+        "combo": 19.39
       }
     },
     "XLY": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 24.01,
-        "har": 21.78,
-        "combo": 22.93
+        "ewma": 23.34,
+        "har": 23.07,
+        "combo": 23.2
       }
     },
     "XLP": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 16.58,
-        "har": 13.41,
-        "combo": 15.08
+        "ewma": 16.36,
+        "har": 14.13,
+        "combo": 15.28
       }
     },
     "XLI": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 26.42,
-        "har": 27.52,
-        "combo": 26.98
+        "ewma": 25.89,
+        "har": 29.22,
+        "combo": 27.61
       }
     },
     "XLB": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 25.43,
-        "har": 29.04,
-        "combo": 27.29
+        "ewma": 25.39,
+        "har": 30.71,
+        "combo": 28.17
       }
     },
     "XLU": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 17.13,
-        "har": 22.02,
-        "combo": 19.73
+        "ewma": 16.29,
+        "har": 21.46,
+        "combo": 19.05
       }
     },
     "SOXX": {
-      "data_date": "2026-12-14",
+      "data_date": "2026-12-16",
       "vol_1d_ann_pct": {
-        "ewma": 78.65,
-        "har": 64.93,
-        "combo": 72.11
+        "ewma": 78.0,
+        "har": 72.77,
+        "combo": 75.43
       }
     }
   },
@@ -141,8 +141,29 @@
   "scoreboard": {
     "vol_1d": {
       "min_independent_dates": 250,
-      "independent_dates": 0,
-      "models": {},
+      "independent_dates": 1,
+      "models": {
+        "combo": {
+          "rows": 13,
+          "mean_loss": 0.540909,
+          "skill_vs_ewma": 0.059084
+        },
+        "ewma": {
+          "rows": 13,
+          "mean_loss": 0.574875,
+          "skill_vs_ewma": 0.0
+        },
+        "har": {
+          "rows": 13,
+          "mean_loss": 0.54904,
+          "skill_vs_ewma": 0.04494
+        },
+        "implied": {
+          "rows": 2,
+          "mean_loss": 0.34141,
+          "skill_vs_ewma": 0.427617
+        }
+      },
       "ready": false
     },
     "vol_5d": {
@@ -201,7 +222,7 @@
     }
   },
   "counts": {
-    "ledger_rows": 41,
-    "outcome_rows": 0
+    "ledger_rows": 82,
+    "outcome_rows": 13
   }
 }
