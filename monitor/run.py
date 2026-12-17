@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from . import fetch, indicators, report, rules
+from . import fetch, indicators, policy, report, rules
 
 ROOT = Path(__file__).resolve().parents[1]
 NY = ZoneInfo("America/New_York")
@@ -112,7 +112,8 @@ def _clean(o):
     return o
 
 
-def run(root: Path = ROOT, fetcher=fetch.fetch_all, now: dt.datetime | None = None) -> dict:
+def run(root: Path = ROOT, fetcher=fetch.fetch_all, now: dt.datetime | None = None,
+        policy_fetcher=None) -> dict:
     now = now or dt.datetime.now(dt.timezone.utc)
     run_date = sgt_date(now)  # 以新加坡日期命名
     cfg = yaml.safe_load((root / "config/ips.yaml").read_text(encoding="utf-8"))
@@ -154,6 +155,14 @@ def run(root: Path = ROOT, fetcher=fetch.fetch_all, now: dt.datetime | None = No
                         "met": technical["days_above_ma200"] >= et["above_ma200_days"]}
             except Exception as e:  # noqa: BLE001
                 issues.append(f"抄底框架计算失败：{e}")
+        if framework is not None:  # 政策维度：读 Kalshi 的下一次 FOMC 加息概率；读不到记 None（以复核为准）
+            thr = float((plan["framework"].get("policy_auto") or {}).get("hike_prob_below", 0.5))
+            pol, pol_issues = policy.policy_dimension(now, thr, fetcher=policy_fetcher)
+            issues += pol_issues
+            framework["policy"] = pol
+            framework["dims"]["policy"] = None if pol is None else int(pol["met"])
+            # data_score 保持原义（4 个数据维度）；auto_score = 程序能算的 5 项（另加政策）
+            framework["auto_score"] = framework["data_score"] + (framework["dims"]["policy"] or 0)
         else:
             issues.append(f"抄底框架缺少 {fw_t} 价格，本次未计算")
 
@@ -204,6 +213,9 @@ def run(root: Path = ROOT, fetcher=fetch.fetch_all, now: dt.datetime | None = No
     if fw:
         row |= {"fw_episode_start": fw["episode_start"], "fw_data_score": fw["data_score"],
                 **{f"fw_{k}": fw["dims"][k] for k in ("price", "panic", "credit", "macro")}}
+        pol = fw.get("policy") or {}
+        row |= {"fw_policy": fw["dims"].get("policy"), "fw_auto_score": fw.get("auto_score"),
+                "fw_policy_hike_prob": pol.get("hike_prob"), "fw_policy_meeting": pol.get("meeting_date")}
     if te:
         row |= {"fw_rsi14": round(te["rsi14"], 2) if te["rsi14"] is not None else None,
                 "fw_vs_ma200": round(te["vs_ma200"], 5) if te["vs_ma200"] is not None else None,

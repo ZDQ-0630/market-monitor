@@ -34,6 +34,15 @@ def _rule_status(st: dict, ladder_levels: list | None) -> list[str]:
     return lines
 
 
+def _policy_line(fw: dict) -> str:
+    pol, d = fw.get("policy"), fw["dims"]
+    if not pol:
+        return "- 政策：今天没读到 Kalshi，以 Claude 定时任务复核为准；主线由 Claude 定时任务判断"
+    return (f"- 政策{_mark(d.get('policy'))}：Kalshi {pol['meeting_date']} 会议加息概率 {pol['hike_prob']:.0%}"
+            f"（< {pol['threshold']:.0%} 才满足，读取于 {pol['read_at_utc']}）；"
+            f"程序可算的 5 项得分 {fw.get('auto_score')}/5；主线由 Claude 定时任务判断")
+
+
 def to_markdown(run_date: str, level: str, alerts: list, px: dict, macro: dict, st: dict, issues: list,
                 framework: dict | None = None, technical: dict | None = None,
                 ladder_levels: list | None = None) -> str:
@@ -62,7 +71,8 @@ def to_markdown(run_date: str, level: str, alerts: list, px: dict, macro: dict, 
         d = framework["dims"]
         L += ["", f"## 抄底框架（数据维度，{framework['ticker']}，本轮起点 {framework['episode_start']}）",
               f"- 数据维度得分 {framework['data_score']}/4：价格{_mark(d['price'])} 恐慌{_mark(d['panic'])} "
-              f"信用{_mark(d['credit'])} 宏观{_mark(d['macro'])}；政策、主线由 Claude 定时任务判断",
+              f"信用{_mark(d['credit'])} 宏观{_mark(d['macro'])}",
+              _policy_line(framework),
               f"- 本轮最低收盘 {_f(framework['episode_low'])}（{framework['episode_low_date']}），"
               f"之后 {framework['days_since_low']} 个交易日，已反弹 {_f(framework['rebound_from_low'], '{:+.1%}')}",
               f"- 本轮 VIX 最高 {_f(framework['vix_max_in_episode'], '{:.1f}')}；"

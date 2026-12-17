@@ -3,6 +3,16 @@
 `config/ips.yaml` 里的 IPS 规则每年最多改一次，每次改动都记在这里。数据、代码和执行计划的改动也记在这里，但不占用规则修改名额。
 
 ## 2026-12-17
+**不占用 2026 年度规则修改名额（政策维度的标准没有改动，只是改由程序读取）**
+
+- 抄底框架的政策维度改由 GitHub Action 每天计算：新增 `monitor/policy.py`，读 Kalshi 公开接口（`KXFEDDECISION`，不需要密钥），取公布时间晚于本次运行的最早一次 FOMC 会议，加息概率 = 各加息档位概率之和（买一卖一中间价，缺报价或价差大于 0.10 时用最近成交价），< 50% 记 1 分。议息结果公布后自动改看再下一次会议。
+  - 读不到、格式不对、各档位加总明显不是 100% 时，政策记 `null`（以复核为准），并在 `data_issues` 写一条“政策维度：……”。这条不含“缺失”二字，不会让每小时的备用定时整天重跑。
+  - `reports/latest.json` 的 `framework`：`dims.policy` 现在是 1/0/null；新增 `policy`（会议日期、加息概率、各档位、来源、读取时间）和 `auto_score`（4 个数据维度 + 政策）。`data_score` 含义不变，仍是 4 个数据维度的得分。
+  - `docs/dashboard.json` 的 `entry_plan.first_half`：新增 `auto_score`、`policy`、`review_dims`；`data_score` 含义不变；`max_possible`、`need_from_judgment` 和今日结论改按 `auto_score` 算，政策读不到时和以前完全一样。
+  - 网页：实心格按 `auto_score` 画，政策一行显示满足/未满足、Kalshi 概率、会议日期和读取时间；主线仍是“以复核为准”。
+  - `data/snapshots.csv` 新增列 `fw_policy`、`fw_auto_score`、`fw_policy_hike_prob`、`fw_policy_meeting`。
+  - `config/ips.yaml`：政策一行的说明改为“GitHub Action 每天读 Kalshi，读不到时 Claude 定时任务检索”，新增 `policy_auto`（阈值 0.50，与原标准相同）。
+  - 测试：新增 `tests/test_policy.py`、`tests/conftest.py`（所有测试默认不访问 Kalshi），决策卡测试补了政策满足、未满足、读不到三种情况。
 - 修复：预测模块的测试把仓库里真实的账本复制进临时目录，账本有了第一批记录后测试失败，工作流因此跳过了 12-15 的预测发布（已过截止，按规则不补发）。测试改为使用空账本。
 
 ## 2026-12-14

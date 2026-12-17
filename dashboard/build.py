@@ -6,7 +6,8 @@
 - 历史图需要的价格和宏观序列单独抓取，来源链与 monitor/fetch.py 相同。
 - 只整理规则状态和统计事实，不产生任何交易信号，不读写 IPS 规则。
 - 输入没有变化、上次也完整生成时直接跳过（不抓数据、不重写文件）。
-- 规则里有两项（政策、主线）由 Claude 定时任务判断，不在仓库里；页面如实标出“以复核为准”。
+- 政策一项读 latest.json 里 GitHub Action 从 Kalshi 算出的结果；主线由 Claude 定时任务判断，不在仓库里，
+  页面如实标出“以复核为准”（政策读不到时也是）。
 """
 from __future__ import annotations
 
@@ -147,9 +148,19 @@ def entry_section(cfg: dict, latest: dict, today: dt.date) -> dict | None:
                    "now": (f"Sahm {sahm:.2f}；首次申领 4 周均值同比 {yoy:+.1%}"
                            if sahm is not None and yoy is not None else None),
                    "need": f"Sahm < {mc.get('sahm_below', 0.5)}，且首次申领 4 周均值不高于一年前", "eta": None})
-    for k in ("policy", "theme"):
-        detail.append({"key": k, "name": DIM_NAMES[k], "ok": None, "now": "Claude 每个交易日 18:23 复核，这页看不到结果",
-                       "need": str(fw_cfg.get(k, "")).split("（")[0], "eta": None})
+    # 政策：GitHub Action 每天读 Kalshi（monitor/policy.py）；读不到时仍以 18:23 复核为准
+    pol = fw.get("policy") or {}
+    item = {"key": "policy", "name": DIM_NAMES["policy"], "ok": dims.get("policy"),
+            "now": "今天没读到 Kalshi，以 Claude 18:23 的复核为准", "need": str(fw_cfg.get("policy", "")).split("（")[0],
+            "eta": None, "source": None}
+    if pol and dims.get("policy") is not None:
+        hikes = "，".join(f"{b.get('label_zh') or b.get('label')} {b['prob']:.0%}" for b in pol.get("bins") or [] if b.get("kind") == "hike")
+        item["now"] = f"Kalshi：{pol['meeting_date']} 会议加息概率 {pol['hike_prob']:.0%}（{hikes}）"
+        item["source"] = {"name": "Kalshi", "url": pol.get("url"), "read_at_utc": pol.get("read_at_utc"),
+                          "meeting_date": pol.get("meeting_date"), "hike_prob": _num(pol.get("hike_prob"))}
+    detail.append(item)
+    detail.append({"key": "theme", "name": DIM_NAMES["theme"], "ok": None, "now": "Claude 每个交易日 18:23 复核，这页看不到结果",
+                   "need": str(fw_cfg.get("theme", "")).split("（")[0], "eta": None})
 
     et = fw.get("early_trigger") or {}
     etf_q = (latest.get("etf") or {}).get((fh.get("early_trigger") or {}).get("ticker", "QQQ")) or {}
@@ -160,11 +171,17 @@ def entry_section(cfg: dict, latest: dict, today: dt.date) -> dict | None:
              "vs_ma200": _num(close / ma200 - 1) if close and ma200 else None,
              "rise_needed": _num(ma200 / close - 1) if close and ma200 and close < ma200 else 0.0}
     deadline = dt.date.fromisoformat(str(fh.get("deadline")))
+    # data_score 保持原义：4 个数据维度的得分。auto_score：程序能算的 5 项（另加政策）的得分。
+    # 页面的实心格、“需要 N 格”和今日结论都按 auto_score 算；政策读不到时它和 data_score 相同，政策回到待复核。
+    policy_ok = dims.get("policy")
+    auto_score = data_score + (1 if policy_ok == 1 else 0)
+    review = ["theme"] + (["policy"] if policy_ok is None else [])
     out["first_half"] = {
         "weight": fh.get("weight"), "trigger_score": need,
         "data_score": data_score, "data_missing": missing,
-        "max_possible": data_score + len(missing) + 2,   # 缺失的数据维度和政策、主线全部满足时的最高分
-        "need_from_judgment": max(0, need - data_score),
+        "auto_score": auto_score, "policy": policy_ok, "review_dims": review,
+        "max_possible": auto_score + len(missing) + len(review),   # 缺失的数据维度和待复核的项全部满足时的最高分
+        "need_from_judgment": max(0, need - auto_score),
         "dims": detail, "early_trigger": early,
         "deadline": deadline.isoformat(), "deadline_reached": today >= deadline,
     }
@@ -304,15 +321,19 @@ def verdict(entry: dict | None, ladder: list[dict], keys: dict, latest: dict, to
             actions.append(f"建仓第一半：{fh['early_trigger']['ticker']} 已连续 {fh['early_trigger']['days_above']} 个交易日站上 200 日线 → {buy}")
         elif fh["deadline_reached"]:
             actions.append(f"建仓第一半：已到截止日 {fh['deadline']} → 照买，{buy}")
-        elif fh["data_score"] >= fh["trigger_score"]:
-            actions.append(f"建仓第一半：数据维度已有 {fh['data_score']} 分（≥ {fh['trigger_score']}）→ {buy}")
-        elif fh["max_possible"] >= fh["trigger_score"]:
-            gap = fh["trigger_score"] - fh["data_score"]
-            src = "政策和主线" if not fh["data_missing"] else "缺失的数据维度、政策和主线"
-            pending = (f"建仓第一半要看复核：数据维度 {fh['data_score']}/4，{src}还要再满足 {gap} 项才到 "
-                       f"{fh['trigger_score']} 分，以 Claude 18:23 的复核为准")
+        elif fh["auto_score"] >= fh["trigger_score"]:
+            actions.append(f"建仓第一半：程序算出的得分已有 {fh['auto_score']} 分（≥ {fh['trigger_score']}）→ {buy}")
         else:
-            notes.append(f"建仓第一半：数据维度 {fh['data_score']}/4，就算政策、主线都满足也只有 {fh['max_possible']} 分，今天不会因为得分触发")
+            parts = (["缺失的数据维度"] if fh["data_missing"] else []) + (["政策"] if "policy" in fh["review_dims"] else []) + ["主线"]
+            rv = parts[0] if len(parts) == 1 else "、".join(parts[:-1]) + "和" + parts[-1]
+            pol = "" if fh["policy"] is None else f"，政策{'满足' if fh['policy'] == 1 else '未满足'}"
+            have = f"数据维度 {fh['data_score']}/4{pol}，共 {fh['auto_score']} 分"
+            if fh["max_possible"] >= fh["trigger_score"]:
+                gap = fh["trigger_score"] - fh["auto_score"]
+                pending = (f"建仓第一半要看复核：{have}，{rv}还要再满足 {gap} 项才到 "
+                           f"{fh['trigger_score']} 分，以 Claude 18:23 的复核为准")
+            else:
+                notes.append(f"建仓第一半：{have}，就算{rv}{'都' if len(parts) > 1 else ''}满足也只有 {fh['max_possible']} 分，今天不会因为得分触发")
     elif entry and entry.get("second_half"):
         for s in entry["second_half"]:
             if s["date"] == today.isoformat():

@@ -139,7 +139,7 @@ def test_early_trigger_deadline_and_score_each_produce_an_action(tmp_path):
     lt["framework"]["dims"].update(price=1, credit=1)
     lt["state"]["two_key_active"] = True
     v = _build(_root(tmp_path / "c", latest=lt))["verdict"]
-    assert v["status"] == "act" and "数据维度已有 4 分" in v["actions"][0] and "全部买 VOO" in v["actions"][0]
+    assert v["status"] == "act" and "得分已有 4 分" in v["actions"][0] and "全部买 VOO" in v["actions"][0]
     assert v["standing"] and "降风险状态持续中" in v["standing"][0]
 
 
@@ -167,6 +167,48 @@ def test_second_half_schedule_after_first_half_triggered(tmp_path):
     assert [s["date"] for s in sched] == ["2027-01-21", "2027-02-22", "2027-03-22"]   # 周日顺延到周一
     assert [s["due"] for s in sched] == [True, False, False]
     assert out["verdict"]["status"] == "act" and "建仓第二半" in out["verdict"]["actions"][0]
+
+
+def _with_policy(lt, met: bool, prob: float):
+    lt["framework"]["dims"]["policy"] = int(met)
+    lt["framework"]["policy"] = {"meeting_date": "2027-01-27", "hike_prob": prob, "threshold": 0.5, "met": met,
+                                 "read_at_utc": "2026-12-14T22:40:00Z", "url": "https://kalshi.com/markets/kxfeddecision",
+                                 "bins": [{"label": "Hike 25bps", "kind": "hike", "prob": prob}]}
+    return lt
+
+
+def test_policy_from_kalshi_counts_in_score_and_cells(tmp_path):
+    # 政策未满足：程序算出 2 分，只剩主线待复核，最多 3 分，今天不会因为得分触发
+    out = _build(_root(tmp_path / "a", latest=_with_policy(_latest(), False, 0.80)))
+    fh = out["entry_plan"]["first_half"]
+    assert fh["data_score"] == 2 and fh["auto_score"] == 2 and fh["policy"] == 0
+    assert fh["review_dims"] == ["theme"] and fh["max_possible"] == 3 and fh["need_from_judgment"] == 2
+    pol = next(d for d in fh["dims"] if d["key"] == "policy")
+    assert pol["ok"] == 0 and "2027-01-27 会议加息概率 80%" in pol["now"] and pol["source"]["name"] == "Kalshi"
+    v = out["verdict"]
+    assert v["pending"] is None and any("政策未满足，共 2 分" in n and "就算主线满足也只有 3 分" in n for n in v["notes"])
+
+    # 政策满足：3 分 + 主线待复核
+    out = _build(_root(tmp_path / "b", latest=_with_policy(_latest(), True, 0.30)))
+    fh = out["entry_plan"]["first_half"]
+    assert fh["auto_score"] == 3 and fh["max_possible"] == 4 and fh["need_from_judgment"] == 1
+    assert out["verdict"]["status"] == "pending" and "主线还要再满足 1 项" in out["verdict"]["pending"]
+
+    # 数据 3 分 + 政策 1 分 = 4 分：直接触发
+    lt = _with_policy(_latest(), True, 0.30)
+    lt["framework"]["dims"].update(price=1)
+    v = _build(_root(tmp_path / "c", latest=lt))["verdict"]
+    assert v["status"] == "act" and "得分已有 4 分" in v["actions"][0]
+
+
+def test_policy_unreadable_falls_back_to_review(tmp_path):
+    out = _build(_root(tmp_path, latest=_latest()))          # 旧格式：没有 policy 字段
+    fh = out["entry_plan"]["first_half"]
+    assert fh["auto_score"] == fh["data_score"] == 2 and fh["policy"] is None
+    assert fh["review_dims"] == ["theme", "policy"] and fh["max_possible"] == 4
+    assert out["verdict"]["status"] == "pending" and "政策和主线还要再满足 2 项" in out["verdict"]["pending"]
+    pol = next(d for d in fh["dims"] if d["key"] == "policy")
+    assert pol["ok"] is None and "以 Claude 18:23 的复核为准" in pol["now"]
 
 
 # ---------------------------------------------------------------- 引擎参考

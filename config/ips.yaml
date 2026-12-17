@@ -51,8 +51,9 @@ watch:                            # 观察区（黄色报警）：只记录，�
 # 建仓执行计划（一次性，2026-11-26 用户确认）
 # 这是首次建仓怎么执行的计划，不修改上面任何一条 IPS 规则，不占用"规则每年最多改一次"的名额。
 # 第一半和第二半都买完后，把 status 改成 completed，并在 CHANGELOG 记一笔。
-# 抄底框架 6 个维度：价格、恐慌、信用、宏观由 GitHub Action 计算，写进 latest.json 的 framework；
-# 政策、主线需要检索新闻，由 Claude 定时任务判断。标准事先写死，计划期内不改。
+# 抄底框架 6 个维度：价格、恐慌、信用、宏观、政策由 GitHub Action 计算，写进 latest.json 的 framework
+# （政策读 Kalshi 公开接口，2026-12-17 起；读不到时由 Claude 定时任务检索）；
+# 主线需要检索新闻，由 Claude 定时任务判断。标准事先写死，计划期内不改。
 entry_plan:
   status: active                  # active / completed
   confirmed: "2026-11-26"
@@ -75,7 +76,8 @@ entry_plan:
     panic: {vix_spike: 30}        # 本轮内 VIX 曾 ≥ 30，且最新 VIX < VIX3M
     credit: {hy_off_peak_pp: 0.30}  # 高收益债利差比本轮最高值低 ≥ 0.3 个百分点
     macro: {sahm_below: 0.5}      # Sahm < 0.5，且首次申领失业金 4 周均值不高于一年前同期
-    policy: "下一次 FOMC 加息概率 < 50%（以 Kalshi 为准，查不到再用 CME FedWatch；议息结果公布后改看再下一次会议；Claude 定时任务检索）"  # 2026-12-01 写明数据源，标准不变
+    policy: "下一次 FOMC 加息概率 < 50%（以 Kalshi 为准，查不到再用 CME FedWatch；议息结果公布后改看再下一次会议；GitHub Action 每天读 Kalshi，读不到时 Claude 定时任务检索）"  # 2026-12-01 写明数据源；2026-12-17 改由程序读取，标准不变
+    policy_auto: {source: kalshi, series: KXFEDDECISION, hike_prob_below: 0.50}   # monitor/policy.py；阈值与上一行相同
     theme: "AI 龙头指引没有下调，且大型云厂商没有削减资本开支（Claude 定时任务检索）"
 
 fred_series:                      # 免费、无需 API key（fredgraph.csv 接口）

@@ -307,15 +307,27 @@ function renderEntry(d) {
   }
   const f = e.first_half;
   // 得分
-  const r1 = el("div", { class: "row" }, rowHead("建仓第一半：抄底框架得分", `${f.data_score} 分 + 待复核 ${f.max_possible - f.data_score} 分 / 需要 ${f.trigger_score}`));
-  r1.append(el("p", { class: "small" }, `得分 ≥ ${f.trigger_score}/6 就买计划总额的 ${pct(f.weight, 0)}。价格、恐慌、信用、宏观由程序计算；政策、主线由 Claude 每个交易日复核，这页看不到复核结果。`));
-  const sc = el("div", { class: "score", role: "img", "aria-label": `已确定 ${f.data_score} 分，最多 ${f.max_possible} 分，需要 ${f.trigger_score} 分` });
-  for (let i = 0; i < 6; i++) sc.append(el("div", { class: "cell" + (i < f.data_score ? " on" : i < f.max_possible ? " maybe" : "") }));
+  // auto_score：程序算出的得分（价格、恐慌、信用、宏观 + 政策）；旧数据文件没有这个字段时退回 data_score
+  const got = f.auto_score ?? f.data_score;
+  const autoPolicy = f.policy === 0 || f.policy === 1;
+  const r1h = rowHead("建仓第一半：抄底框架得分", `${got} 分 + 待复核 ${f.max_possible - got} 分 / 需要 ${f.trigger_score}`);
+  const r1 = el("div", { class: "row" }, r1h);
+  r1.append(el("p", { class: "small" }, autoPolicy
+    ? `得分 ≥ ${f.trigger_score}/6 就买计划总额的 ${pct(f.weight, 0)}。价格、恐慌、信用、宏观、政策由程序每天计算（政策读 Kalshi 的下一次议息加息概率）；主线由 Claude 每个交易日复核，这页看不到复核结果。`
+    : `得分 ≥ ${f.trigger_score}/6 就买计划总额的 ${pct(f.weight, 0)}。价格、恐慌、信用、宏观由程序计算；政策今天没读到 Kalshi，和主线一样以 Claude 每个交易日的复核为准，这页看不到复核结果。`));
+  const sc = el("div", { class: "score", role: "img", "aria-label": `已确定 ${got} 分，最多 ${f.max_possible} 分，需要 ${f.trigger_score} 分` });
+  for (let i = 0; i < 6; i++) sc.append(el("div", { class: "cell" + (i < got ? " on" : i < f.max_possible ? " maybe" : "") }));
   r1.append(sc);
   r1.append(el("div", { class: "score-legend" }, el("span", {}, "实心：已满足　斜线：以复核为准"), el("span", {}, `需要 ${f.trigger_score} 格`)));
   const tb = el("table", { class: "dims" });
   for (const dm of f.dims) {
-    const cell = el("td", {}, dm.now || "", dm.need ? el("span", { class: "need" }, "条件：" + dm.need) : null, dm.eta ? el("span", { class: "eta" }, dm.eta) : null);
+    let src = null;
+    if (dm.source && /^https:\/\/kalshi\.com\//.test(dm.source.url || "")) {
+      const t = dm.source.read_at_utc ? partsIn("Asia/Singapore", new Date(dm.source.read_at_utc)) : null;
+      src = el("span", { class: "need" }, "来源：", el("a", { href: dm.source.url, target: "_blank", rel: "noopener" }, dm.source.name),
+        t ? `，新加坡 ${short(t.date)} ${t.time} 读取` : "");
+    }
+    const cell = el("td", {}, dm.now || "", dm.need ? el("span", { class: "need" }, "条件：" + dm.need) : null, src, dm.eta ? el("span", { class: "eta" }, dm.eta) : null);
     tb.append(el("tr", {}, el("td", {}, dm.name), el("td", {}, status(dm.ok)), cell));
   }
   r1.append(tb);
