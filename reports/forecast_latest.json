@@ -1,11 +1,11 @@
 {
   "spec_version": "1.0",
-  "generated_at_utc": "2026-12-17T10:58:05Z",
+  "generated_at_utc": "2026-12-17T11:23:00Z",
   "data_date": "2026-12-16",
   "expected_data_date": "2026-12-16",
   "complete": true,
-  "issued_rows_this_run": 41,
-  "resolved_rows_this_run": 13,
+  "issued_rows_this_run": 0,
+  "resolved_rows_this_run": 0,
   "late_not_issued": [],
   "data_issues": [],
   "sources": {
