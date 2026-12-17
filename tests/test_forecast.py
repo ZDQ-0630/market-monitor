@@ -70,8 +70,8 @@ def _workdir(tmp_path: Path, panel: list[str] | None = None) -> Path:
         spec["panel"]["live"] = {"test": panel}
     (tmp_path / "forecast/forecast_spec.yaml").write_text(yaml.safe_dump(spec, allow_unicode=True), encoding="utf-8")
     (tmp_path / "data").mkdir()
-    for f in ("forecast_ledger.csv", "forecast_outcomes.csv"):
-        shutil.copy(ROOT / "data" / f, tmp_path / "data" / f)
+    for f, cols in (("forecast_ledger.csv", R.LEDGER_COLS), ("forecast_outcomes.csv", R.OUTCOME_COLS)):
+        (tmp_path / "data" / f).write_text(",".join(cols) + "\n", encoding="utf-8")   # 空账本，不用仓库里的真实记录
     (tmp_path / "reports").mkdir()
     return tmp_path
 
