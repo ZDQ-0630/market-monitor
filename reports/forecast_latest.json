@@ -1,9 +1,9 @@
 {
   "spec_version": "1.0",
-  "generated_at_utc": "2026-12-17T11:23:00Z",
+  "generated_at_utc": "2026-12-18T01:48:55Z",
   "data_date": "2026-12-16",
-  "expected_data_date": "2026-12-16",
-  "complete": true,
+  "expected_data_date": "2026-12-17",
+  "complete": false,
   "issued_rows_this_run": 0,
   "resolved_rows_this_run": 0,
   "late_not_issued": [],
@@ -26,8 +26,8 @@
     "QQQ_iv": "Yahoo ^VXN"
   },
   "implied_vol_as_of": {
-    "SPY": "2026-12-16",
-    "QQQ": "2026-12-16"
+    "SPY": "2026-12-17",
+    "QQQ": "2026-12-17"
   },
   "daily": {
     "SPY": {
