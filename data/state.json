@@ -8,7 +8,7 @@
     "trend": true,
     "macro": false
   },
-  "last_data_date": "2026-12-16",
+  "last_data_date": "2026-12-17",
   "last_alerts": [
     {
       "level": "yellow",
@@ -17,18 +17,33 @@
     },
     {
       "level": "yellow",
+      "code": "BIGMOVE_QQQ",
+      "msg": "QQQ 单日 +4.5%"
+    },
+    {
+      "level": "yellow",
       "code": "BIGMOVE_SOXX",
-      "msg": "SOXX 单日 +6.6%"
+      "msg": "SOXX 单日 +8.7%"
     },
     {
       "level": "yellow",
       "code": "BIGMOVE_SMH",
-      "msg": "SMH 单日 +5.5%"
+      "msg": "SMH 单日 +8.3%"
     },
     {
       "level": "yellow",
       "code": "BIGMOVE_DRAM",
       "msg": "DRAM 单日 +7.5%"
+    },
+    {
+      "level": "yellow",
+      "code": "BIGMOVE_VUG",
+      "msg": "VUG 单日 +4.4%"
+    },
+    {
+      "level": "yellow",
+      "code": "BIGMOVE_SCHG",
+      "msg": "SCHG 单日 +4.3%"
     }
   ]
 }
