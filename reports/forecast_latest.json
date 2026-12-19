@@ -1,11 +1,11 @@
 {
   "spec_version": "1.0",
-  "generated_at_utc": "2026-12-19T01:42:34Z",
-  "data_date": "2026-12-17",
+  "generated_at_utc": "2026-12-19T05:46:13Z",
+  "data_date": "2026-12-18",
   "expected_data_date": "2026-12-18",
-  "complete": false,
-  "issued_rows_this_run": 0,
-  "resolved_rows_this_run": 0,
+  "complete": true,
+  "issued_rows_this_run": 448,
+  "resolved_rows_this_run": 13,
   "late_not_issued": [],
   "data_issues": [],
   "sources": {
@@ -31,137 +31,1312 @@
   },
   "daily": {
     "SPY": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 26.19,
-        "har": 24.26,
-        "implied": 15.41,
-        "combo": 22.45
+        "ewma": 26.03,
+        "har": 27.24,
+        "implied": 13.15,
+        "combo": 23.04
       }
     },
     "QQQ": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 37.92,
-        "har": 39.25,
-        "implied": 23.19,
-        "combo": 34.24
+        "ewma": 37.27,
+        "har": 37.57,
+        "implied": 20.13,
+        "combo": 32.69
       }
     },
     "IWM": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 24.18,
-        "har": 21.2,
-        "combo": 22.74
+        "ewma": 23.61,
+        "har": 23.48,
+        "combo": 23.54
       }
     },
     "XLK": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 49.01,
-        "har": 50.11,
-        "combo": 49.56
+        "ewma": 47.96,
+        "har": 45.85,
+        "combo": 46.92
       }
     },
     "XLF": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 20.18,
-        "har": 22.85,
-        "combo": 21.56
+        "ewma": 20.12,
+        "har": 21.89,
+        "combo": 21.03
       }
     },
     "XLE": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 28.94,
-        "har": 37.73,
-        "combo": 33.62
+        "ewma": 29.44,
+        "har": 28.29,
+        "combo": 28.87
       }
     },
     "XLV": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 19.31,
-        "har": 16.01,
-        "combo": 17.73
+        "ewma": 18.72,
+        "har": 15.75,
+        "combo": 17.3
       }
     },
     "XLY": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 23.66,
-        "har": 21.9,
-        "combo": 22.8
+        "ewma": 24.2,
+        "har": 23.57,
+        "combo": 23.89
       }
     },
     "XLP": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 15.92,
-        "har": 12.27,
-        "combo": 14.21
+        "ewma": 16.2,
+        "har": 15.34,
+        "combo": 15.77
       }
     },
     "XLI": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 26.48,
-        "har": 21.8,
-        "combo": 24.26
+        "ewma": 26.26,
+        "har": 24.29,
+        "combo": 25.3
       }
     },
     "XLB": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 24.98,
-        "har": 23.98,
-        "combo": 24.48
+        "ewma": 24.53,
+        "har": 24.46,
+        "combo": 24.5
       }
     },
     "XLU": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 17.26,
-        "har": 21.9,
-        "combo": 19.72
+        "ewma": 16.89,
+        "har": 16.19,
+        "combo": 16.55
       }
     },
     "SOXX": {
-      "data_date": "2026-12-17",
+      "data_date": "2026-12-18",
       "vol_1d_ann_pct": {
-        "ewma": 82.32,
-        "har": 81.77,
-        "combo": 82.05
+        "ewma": 79.81,
+        "har": 72.84,
+        "combo": 76.41
       }
     }
   },
-  "weekly": {},
+  "weekly": {
+    "SPY": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 26.03,
+        "har": 26.18,
+        "implied": 13.15,
+        "combo": 22.62
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 26.03,
+        "har": 24.67,
+        "implied": 13.15,
+        "combo": 22.05
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -7.27,
+          "q50": 1.77,
+          "q90": 7.23
+        },
+        "uncond": {
+          "q10": -4.9,
+          "q50": 1.43,
+          "q90": 5.7
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -10.36,
+          "q50": 4.09,
+          "q90": 13.17
+        },
+        "uncond": {
+          "q10": -7.22,
+          "q50": 3.75,
+          "q90": 10.77
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.1628,
+        "first_passage": 0.3663,
+        "cond_base_rate": 0.271
+      },
+      "dd10_20d": {
+        "uncond": 0.0386,
+        "first_passage": 0.0718,
+        "cond_base_rate": 0.071
+      },
+      "dd10_65d": {
+        "uncond": 0.142,
+        "first_passage": 0.2551,
+        "cond_base_rate": 0.2092
+      },
+      "up_5d": {
+        "uncond": 0.5682,
+        "cond_base_rate": 0.5184
+      },
+      "up_20d": {
+        "uncond": 0.6517,
+        "cond_base_rate": 0.5714
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1763,
+          "vol_decile": 9,
+          "cell_n": 155
+        },
+        "dd10_20d": {
+          "n_hist": 1763,
+          "vol_decile": 9,
+          "cell_n": 155
+        },
+        "dd10_65d": {
+          "n_hist": 1754,
+          "vol_decile": 9,
+          "cell_n": 153
+        },
+        "up_5d": {
+          "n_hist": 1767,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 326
+        },
+        "up_20d": {
+          "n_hist": 1763,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 322
+        },
+        "vs_ma200_pct": -0.57
+      }
+    },
+    "QQQ": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 37.27,
+        "har": 37.19,
+        "implied": 20.13,
+        "combo": 32.54
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 37.27,
+        "har": 36.32,
+        "implied": 20.13,
+        "combo": 32.21
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -8.78,
+          "q50": 3.53,
+          "q90": 11.82
+        },
+        "uncond": {
+          "q10": -5.58,
+          "q50": 1.75,
+          "q90": 7.27
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -10.83,
+          "q50": 9.02,
+          "q90": 23.78
+        },
+        "uncond": {
+          "q10": -7.64,
+          "q50": 4.75,
+          "q90": 14.39
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.2837,
+        "first_passage": 0.5437,
+        "cond_base_rate": 0.4065
+      },
+      "dd10_20d": {
+        "uncond": 0.1073,
+        "first_passage": 0.2215,
+        "cond_base_rate": 0.1707
+      },
+      "dd10_65d": {
+        "uncond": 0.2437,
+        "first_passage": 0.4604,
+        "cond_base_rate": 0.3223
+      },
+      "up_5d": {
+        "uncond": 0.5611,
+        "cond_base_rate": 0.5477
+      },
+      "up_20d": {
+        "uncond": 0.618,
+        "cond_base_rate": 0.5729
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1445,
+          "vol_decile": 10,
+          "cell_n": 123
+        },
+        "dd10_20d": {
+          "n_hist": 1445,
+          "vol_decile": 10,
+          "cell_n": 123
+        },
+        "dd10_65d": {
+          "n_hist": 1436,
+          "vol_decile": 10,
+          "cell_n": 121
+        },
+        "up_5d": {
+          "n_hist": 1449,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 199
+        },
+        "up_20d": {
+          "n_hist": 1445,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 199
+        },
+        "vs_ma200_pct": -1.23
+      }
+    },
+    "IWM": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 23.61,
+        "har": 22.66,
+        "combo": 23.14
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 23.61,
+        "har": 23.24,
+        "combo": 23.42
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -7.39,
+          "q50": 1.3,
+          "q90": 7.94
+        },
+        "uncond": {
+          "q10": -6.04,
+          "q50": 1.21,
+          "q90": 7.67
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -11.49,
+          "q50": 3.84,
+          "q90": 14.01
+        },
+        "uncond": {
+          "q10": -9.55,
+          "q50": 3.45,
+          "q90": 13.49
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.2737,
+        "first_passage": 0.4048,
+        "cond_base_rate": 0.3017
+      },
+      "dd10_20d": {
+        "uncond": 0.0739,
+        "first_passage": 0.0944,
+        "cond_base_rate": 0.0862
+      },
+      "dd10_65d": {
+        "uncond": 0.2274,
+        "first_passage": 0.3238,
+        "cond_base_rate": 0.2
+      },
+      "up_5d": {
+        "uncond": 0.548,
+        "cond_base_rate": 0.5514
+      },
+      "up_20d": {
+        "uncond": 0.5945,
+        "cond_base_rate": 0.6303
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1381,
+          "vol_decile": 8,
+          "cell_n": 116
+        },
+        "dd10_20d": {
+          "n_hist": 1381,
+          "vol_decile": 8,
+          "cell_n": 116
+        },
+        "dd10_65d": {
+          "n_hist": 1372,
+          "vol_decile": 8,
+          "cell_n": 115
+        },
+        "up_5d": {
+          "n_hist": 1385,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 243
+        },
+        "up_20d": {
+          "n_hist": 1381,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 238
+        },
+        "vs_ma200_pct": -4.12
+      }
+    },
+    "XLK": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 47.96,
+        "har": 45.05,
+        "combo": 46.53
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 47.96,
+        "har": 42.21,
+        "combo": 45.18
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -11.53,
+          "q50": 4.6,
+          "q90": 16.15
+        },
+        "uncond": {
+          "q10": -5.83,
+          "q50": 1.8,
+          "q90": 7.42
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -13.54,
+          "q50": 12.46,
+          "q90": 31.42
+        },
+        "uncond": {
+          "q10": -7.71,
+          "q50": 4.71,
+          "q90": 14.28
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.2802,
+        "first_passage": 0.6704,
+        "cond_base_rate": 0.4355
+      },
+      "dd10_20d": {
+        "uncond": 0.1003,
+        "first_passage": 0.388,
+        "cond_base_rate": 0.1855
+      },
+      "dd10_65d": {
+        "uncond": 0.2419,
+        "first_passage": 0.5997,
+        "cond_base_rate": 0.3197
+      },
+      "up_5d": {
+        "uncond": 0.5568,
+        "cond_base_rate": 0.5533
+      },
+      "up_20d": {
+        "uncond": 0.6174,
+        "cond_base_rate": 0.5812
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1456,
+          "vol_decile": 10,
+          "cell_n": 124
+        },
+        "dd10_20d": {
+          "n_hist": 1456,
+          "vol_decile": 10,
+          "cell_n": 124
+        },
+        "dd10_65d": {
+          "n_hist": 1447,
+          "vol_decile": 10,
+          "cell_n": 122
+        },
+        "up_5d": {
+          "n_hist": 1460,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 197
+        },
+        "up_20d": {
+          "n_hist": 1456,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 191
+        },
+        "vs_ma200_pct": -2.69
+      }
+    },
+    "XLF": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 20.12,
+        "har": 22.59,
+        "combo": 21.39
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 20.12,
+        "har": 22.62,
+        "combo": 21.41
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -5.45,
+          "q50": 1.56,
+          "q90": 7.02
+        },
+        "uncond": {
+          "q10": -5.84,
+          "q50": 1.16,
+          "q90": 6.86
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -8.59,
+          "q50": 3.84,
+          "q90": 13.73
+        },
+        "uncond": {
+          "q10": -9.78,
+          "q50": 3.02,
+          "q90": 12.97
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.2754,
+        "first_passage": 0.37,
+        "cond_base_rate": 0.3468
+      },
+      "dd10_20d": {
+        "uncond": 0.0893,
+        "first_passage": 0.0705,
+        "cond_base_rate": 0.1452
+      },
+      "dd10_65d": {
+        "uncond": 0.2398,
+        "first_passage": 0.2973,
+        "cond_base_rate": 0.3279
+      },
+      "up_5d": {
+        "uncond": 0.5425,
+        "cond_base_rate": 0.5769
+      },
+      "up_20d": {
+        "uncond": 0.5927,
+        "cond_base_rate": 0.6401
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1456,
+          "vol_decile": 7,
+          "cell_n": 124
+        },
+        "dd10_20d": {
+          "n_hist": 1456,
+          "vol_decile": 7,
+          "cell_n": 124
+        },
+        "dd10_65d": {
+          "n_hist": 1447,
+          "vol_decile": 7,
+          "cell_n": 122
+        },
+        "up_5d": {
+          "n_hist": 1460,
+          "vol_tercile": 3,
+          "above_ma200": true,
+          "cell_n": 156
+        },
+        "up_20d": {
+          "n_hist": 1456,
+          "vol_tercile": 2,
+          "above_ma200": true,
+          "cell_n": 339
+        },
+        "vs_ma200_pct": 1.43
+      }
+    },
+    "XLE": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 29.44,
+        "har": 29.48,
+        "combo": 29.46
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 29.44,
+        "har": 29.12,
+        "combo": 29.28
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -9.21,
+          "q50": 1.41,
+          "q90": 10.66
+        },
+        "uncond": {
+          "q10": -7.59,
+          "q50": 1.35,
+          "q90": 9.28
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -13.0,
+          "q50": 3.45,
+          "q90": 20.57
+        },
+        "uncond": {
+          "q10": -10.29,
+          "q50": 3.5,
+          "q90": 18.39
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.3166,
+        "first_passage": 0.5071,
+        "cond_base_rate": 0.3008
+      },
+      "dd10_20d": {
+        "uncond": 0.0955,
+        "first_passage": 0.1813,
+        "cond_base_rate": 0.1301
+      },
+      "dd10_65d": {
+        "uncond": 0.2716,
+        "first_passage": 0.4276,
+        "cond_base_rate": 0.3279
+      },
+      "up_5d": {
+        "uncond": 0.5589,
+        "cond_base_rate": 0.6058
+      },
+      "up_20d": {
+        "uncond": 0.5769,
+        "cond_base_rate": 0.6172
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1456,
+          "vol_decile": 8,
+          "cell_n": 123
+        },
+        "dd10_20d": {
+          "n_hist": 1456,
+          "vol_decile": 8,
+          "cell_n": 123
+        },
+        "dd10_65d": {
+          "n_hist": 1447,
+          "vol_decile": 8,
+          "cell_n": 122
+        },
+        "up_5d": {
+          "n_hist": 1460,
+          "vol_tercile": 3,
+          "above_ma200": true,
+          "cell_n": 208
+        },
+        "up_20d": {
+          "n_hist": 1456,
+          "vol_tercile": 3,
+          "above_ma200": true,
+          "cell_n": 209
+        },
+        "vs_ma200_pct": 0.27
+      }
+    },
+    "XLV": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 18.72,
+        "har": 16.05,
+        "combo": 17.44
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 18.72,
+        "har": 16.96,
+        "combo": 17.86
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -4.51,
+          "q50": 1.47,
+          "q90": 6.13
+        },
+        "uncond": {
+          "q10": -3.94,
+          "q50": 1.14,
+          "q90": 5.43
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -6.43,
+          "q50": 4.11,
+          "q90": 12.19
+        },
+        "uncond": {
+          "q10": -6.0,
+          "q50": 3.24,
+          "q90": 10.34
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.1552,
+        "first_passage": 0.2676,
+        "cond_base_rate": 0.1057
+      },
+      "dd10_20d": {
+        "uncond": 0.0337,
+        "first_passage": 0.0273,
+        "cond_base_rate": 0.0081
+      },
+      "dd10_65d": {
+        "uncond": 0.1313,
+        "first_passage": 0.1905,
+        "cond_base_rate": 0.1066
+      },
+      "up_5d": {
+        "uncond": 0.5616,
+        "cond_base_rate": 0.5728
+      },
+      "up_20d": {
+        "uncond": 0.6092,
+        "cond_base_rate": 0.6479
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1456,
+          "vol_decile": 8,
+          "cell_n": 123
+        },
+        "dd10_20d": {
+          "n_hist": 1456,
+          "vol_decile": 8,
+          "cell_n": 123
+        },
+        "dd10_65d": {
+          "n_hist": 1447,
+          "vol_decile": 8,
+          "cell_n": 122
+        },
+        "up_5d": {
+          "n_hist": 1460,
+          "vol_tercile": 3,
+          "above_ma200": true,
+          "cell_n": 213
+        },
+        "up_20d": {
+          "n_hist": 1456,
+          "vol_tercile": 3,
+          "above_ma200": true,
+          "cell_n": 213
+        },
+        "vs_ma200_pct": 9.56
+      }
+    },
+    "XLY": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 24.2,
+        "har": 23.86,
+        "combo": 24.03
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 24.2,
+        "har": 24.05,
+        "combo": 24.13
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -6.83,
+          "q50": 1.97,
+          "q90": 8.44
+        },
+        "uncond": {
+          "q10": -5.4,
+          "q50": 1.41,
+          "q90": 7.0
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -9.41,
+          "q50": 4.58,
+          "q90": 15.49
+        },
+        "uncond": {
+          "q10": -7.79,
+          "q50": 3.48,
+          "q90": 13.19
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.25,
+        "first_passage": 0.4148,
+        "cond_base_rate": 0.2114
+      },
+      "dd10_20d": {
+        "uncond": 0.0694,
+        "first_passage": 0.1024,
+        "cond_base_rate": 0.0569
+      },
+      "dd10_65d": {
+        "uncond": 0.2156,
+        "first_passage": 0.325,
+        "cond_base_rate": 0.2951
+      },
+      "up_5d": {
+        "uncond": 0.5445,
+        "cond_base_rate": 0.5574
+      },
+      "up_20d": {
+        "uncond": 0.6168,
+        "cond_base_rate": 0.6862
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1456,
+          "vol_decile": 8,
+          "cell_n": 123
+        },
+        "dd10_20d": {
+          "n_hist": 1456,
+          "vol_decile": 8,
+          "cell_n": 123
+        },
+        "dd10_65d": {
+          "n_hist": 1447,
+          "vol_decile": 9,
+          "cell_n": 122
+        },
+        "up_5d": {
+          "n_hist": 1460,
+          "vol_tercile": 3,
+          "above_ma200": true,
+          "cell_n": 183
+        },
+        "up_20d": {
+          "n_hist": 1456,
+          "vol_tercile": 3,
+          "above_ma200": true,
+          "cell_n": 188
+        },
+        "vs_ma200_pct": 2.18
+      }
+    },
+    "XLP": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 16.2,
+        "har": 15.16,
+        "combo": 15.69
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 16.2,
+        "har": 15.16,
+        "combo": 15.68
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -3.69,
+          "q50": 1.4,
+          "q90": 5.41
+        },
+        "uncond": {
+          "q10": -3.16,
+          "q50": 0.99,
+          "q90": 4.45
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -4.12,
+          "q50": 3.89,
+          "q90": 10.47
+        },
+        "uncond": {
+          "q10": -3.86,
+          "q50": 2.78,
+          "q90": 8.54
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.1209,
+        "first_passage": 0.2129,
+        "cond_base_rate": 0.1048
+      },
+      "dd10_20d": {
+        "uncond": 0.022,
+        "first_passage": 0.0128,
+        "cond_base_rate": 0.0161
+      },
+      "dd10_65d": {
+        "uncond": 0.0981,
+        "first_passage": 0.1379,
+        "cond_base_rate": 0.1148
+      },
+      "up_5d": {
+        "uncond": 0.5623,
+        "cond_base_rate": 0.5627
+      },
+      "up_20d": {
+        "uncond": 0.6078,
+        "cond_base_rate": 0.5871
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1456,
+          "vol_decile": 9,
+          "cell_n": 124
+        },
+        "dd10_20d": {
+          "n_hist": 1456,
+          "vol_decile": 9,
+          "cell_n": 124
+        },
+        "dd10_65d": {
+          "n_hist": 1447,
+          "vol_decile": 9,
+          "cell_n": 122
+        },
+        "up_5d": {
+          "n_hist": 1460,
+          "vol_tercile": 3,
+          "above_ma200": true,
+          "cell_n": 263
+        },
+        "up_20d": {
+          "n_hist": 1456,
+          "vol_tercile": 3,
+          "above_ma200": true,
+          "cell_n": 264
+        },
+        "vs_ma200_pct": 5.31
+      }
+    },
+    "XLI": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 26.26,
+        "har": 23.68,
+        "combo": 25.01
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 26.26,
+        "har": 23.28,
+        "combo": 24.82
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -6.9,
+          "q50": 1.69,
+          "q90": 8.82
+        },
+        "uncond": {
+          "q10": -4.86,
+          "q50": 1.22,
+          "q90": 6.73
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -8.89,
+          "q50": 5.33,
+          "q90": 16.79
+        },
+        "uncond": {
+          "q10": -6.91,
+          "q50": 3.77,
+          "q90": 12.54
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.215,
+        "first_passage": 0.4297,
+        "cond_base_rate": 0.1694
+      },
+      "dd10_20d": {
+        "uncond": 0.0515,
+        "first_passage": 0.1131,
+        "cond_base_rate": 0.0645
+      },
+      "dd10_65d": {
+        "uncond": 0.1845,
+        "first_passage": 0.3415,
+        "cond_base_rate": 0.1721
+      },
+      "up_5d": {
+        "uncond": 0.5548,
+        "cond_base_rate": 0.5164
+      },
+      "up_20d": {
+        "uncond": 0.592,
+        "cond_base_rate": 0.6195
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1456,
+          "vol_decile": 9,
+          "cell_n": 124
+        },
+        "dd10_20d": {
+          "n_hist": 1456,
+          "vol_decile": 9,
+          "cell_n": 124
+        },
+        "dd10_65d": {
+          "n_hist": 1447,
+          "vol_decile": 9,
+          "cell_n": 122
+        },
+        "up_5d": {
+          "n_hist": 1460,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 213
+        },
+        "up_20d": {
+          "n_hist": 1456,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 205
+        },
+        "vs_ma200_pct": -3.44
+      }
+    },
+    "XLB": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 24.53,
+        "har": 23.9,
+        "combo": 24.22
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 24.53,
+        "har": 23.74,
+        "combo": 24.14
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -7.11,
+          "q50": 1.34,
+          "q90": 7.74
+        },
+        "uncond": {
+          "q10": -5.65,
+          "q50": 1.22,
+          "q90": 6.96
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -9.61,
+          "q50": 3.67,
+          "q90": 13.74
+        },
+        "uncond": {
+          "q10": -8.06,
+          "q50": 3.39,
+          "q90": 12.98
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.2706,
+        "first_passage": 0.4204,
+        "cond_base_rate": 0.2602
+      },
+      "dd10_20d": {
+        "uncond": 0.0762,
+        "first_passage": 0.1053,
+        "cond_base_rate": 0.0488
+      },
+      "dd10_65d": {
+        "uncond": 0.2433,
+        "first_passage": 0.3382,
+        "cond_base_rate": 0.2295
+      },
+      "up_5d": {
+        "uncond": 0.5486,
+        "cond_base_rate": 0.5805
+      },
+      "up_20d": {
+        "uncond": 0.5831,
+        "cond_base_rate": 0.6599
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1456,
+          "vol_decile": 8,
+          "cell_n": 123
+        },
+        "dd10_20d": {
+          "n_hist": 1456,
+          "vol_decile": 8,
+          "cell_n": 123
+        },
+        "dd10_65d": {
+          "n_hist": 1447,
+          "vol_decile": 8,
+          "cell_n": 122
+        },
+        "up_5d": {
+          "n_hist": 1460,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 205
+        },
+        "up_20d": {
+          "n_hist": 1456,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 197
+        },
+        "vs_ma200_pct": -3.6
+      }
+    },
+    "XLU": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 16.89,
+        "har": 16.27,
+        "combo": 16.58
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 16.89,
+        "har": 17.23,
+        "combo": 17.06
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -4.66,
+          "q50": 1.46,
+          "q90": 6.22
+        },
+        "uncond": {
+          "q10": -4.33,
+          "q50": 1.26,
+          "q90": 5.82
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -5.24,
+          "q50": 3.83,
+          "q90": 11.43
+        },
+        "uncond": {
+          "q10": -5.76,
+          "q50": 3.28,
+          "q90": 10.3
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.1724,
+        "first_passage": 0.2509,
+        "cond_base_rate": 0.1613
+      },
+      "dd10_20d": {
+        "uncond": 0.0357,
+        "first_passage": 0.0218,
+        "cond_base_rate": 0.0403
+      },
+      "dd10_65d": {
+        "uncond": 0.1272,
+        "first_passage": 0.1846,
+        "cond_base_rate": 0.1475
+      },
+      "up_5d": {
+        "uncond": 0.5486,
+        "cond_base_rate": 0.5735
+      },
+      "up_20d": {
+        "uncond": 0.6058,
+        "cond_base_rate": 0.5873
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1456,
+          "vol_decile": 7,
+          "cell_n": 124
+        },
+        "dd10_20d": {
+          "n_hist": 1456,
+          "vol_decile": 7,
+          "cell_n": 124
+        },
+        "dd10_65d": {
+          "n_hist": 1447,
+          "vol_decile": 7,
+          "cell_n": 122
+        },
+        "up_5d": {
+          "n_hist": 1460,
+          "vol_tercile": 2,
+          "above_ma200": false,
+          "cell_n": 68
+        },
+        "up_20d": {
+          "n_hist": 1456,
+          "vol_tercile": 2,
+          "above_ma200": false,
+          "cell_n": 63
+        },
+        "vs_ma200_pct": -1.73
+      }
+    },
+    "SOXX": {
+      "data_date": "2026-12-18",
+      "vol_5d_ann_pct": {
+        "ewma": 79.81,
+        "har": 71.96,
+        "combo": 75.99
+      },
+      "vol_20d_ann_pct": {
+        "ewma": 79.81,
+        "har": 68.56,
+        "combo": 74.4
+      },
+      "q_20d_pct": {
+        "fhs": {
+          "q10": -19.76,
+          "q50": 5.91,
+          "q90": 30.86
+        },
+        "uncond": {
+          "q10": -8.52,
+          "q50": 1.84,
+          "q90": 10.62
+        }
+      },
+      "q_65d_pct": {
+        "fhs": {
+          "q10": -27.66,
+          "q50": 18.01,
+          "q90": 60.66
+        },
+        "uncond": {
+          "q10": -12.64,
+          "q50": 5.95,
+          "q90": 22.05
+        }
+      },
+      "dd5_20d": {
+        "uncond": 0.3843,
+        "first_passage": 0.7974,
+        "cond_base_rate": 0.5135
+      },
+      "dd10_20d": {
+        "uncond": 0.1543,
+        "first_passage": 0.6008,
+        "cond_base_rate": 0.2613
+      },
+      "dd10_65d": {
+        "uncond": 0.3442,
+        "first_passage": 0.7505,
+        "cond_base_rate": 0.4862
+      },
+      "up_5d": {
+        "uncond": 0.5528,
+        "cond_base_rate": 0.5317
+      },
+      "up_20d": {
+        "uncond": 0.5961,
+        "cond_base_rate": 0.601
+      },
+      "context": {
+        "dd5_20d": {
+          "n_hist": 1322,
+          "vol_decile": 10,
+          "cell_n": 111
+        },
+        "dd10_20d": {
+          "n_hist": 1322,
+          "vol_decile": 10,
+          "cell_n": 111
+        },
+        "dd10_65d": {
+          "n_hist": 1313,
+          "vol_decile": 10,
+          "cell_n": 109
+        },
+        "up_5d": {
+          "n_hist": 1326,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 205
+        },
+        "up_20d": {
+          "n_hist": 1322,
+          "vol_tercile": 3,
+          "above_ma200": false,
+          "cell_n": 198
+        },
+        "vs_ma200_pct": -8.42
+      }
+    }
+  },
   "scoreboard": {
     "vol_1d": {
       "min_independent_dates": 250,
-      "independent_dates": 2,
+      "independent_dates": 3,
       "models": {
         "combo": {
-          "rows": 26,
-          "mean_loss": 0.687855,
-          "skill_vs_ewma": 0.030567
+          "rows": 39,
+          "mean_loss": 0.862194,
+          "skill_vs_ewma": 0.019179
         },
         "ewma": {
-          "rows": 26,
-          "mean_loss": 0.709544,
+          "rows": 39,
+          "mean_loss": 0.879054,
           "skill_vs_ewma": 0.0
         },
         "har": {
-          "rows": 26,
-          "mean_loss": 0.625004,
-          "skill_vs_ewma": 0.119147
+          "rows": 39,
+          "mean_loss": 0.832463,
+          "skill_vs_ewma": 0.053001
         },
         "implied": {
-          "rows": 4,
-          "mean_loss": 2.47242,
-          "skill_vs_ewma": -1.007194
+          "rows": 6,
+          "mean_loss": 1.726071,
+          "skill_vs_ewma": -0.980254
         }
       },
       "ready": false
@@ -222,7 +1397,7 @@
     }
   },
   "counts": {
-    "ledger_rows": 123,
-    "outcome_rows": 26
+    "ledger_rows": 571,
+    "outcome_rows": 39
   }
 }
