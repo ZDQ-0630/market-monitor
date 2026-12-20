@@ -1,0 +1,8 @@
+name = "market-monitor-trigger"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Cloudflare 的定时用 UTC。美股收盘：冬令时 21:00 UTC，夏令时 20:00 UTC。
+# 新加坡时间周二至周六 05:30、06:30、07:30、09:30；数据日已是最新时不触发。
+[triggers]
+crons = ["30 21 * * 1-5", "30 22 * * 1-5", "30 23 * * 1-5", "30 1 * * 2-6"]
