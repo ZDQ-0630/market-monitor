@@ -162,12 +162,29 @@ def fetch_price_yf(ticker: str) -> pd.Series:
     import yfinance as yf  # 延迟导入：测试环境不需要
 
     with _YF_LOCK:  # yfinance 的本地缓存是 sqlite，并发会报 "database is locked"
-        h = yf.Ticker(ticker).history(period="max", auto_adjust=True, timeout=20)
+        h = yf.Ticker(ticker).history(period="max", auto_adjust=False, timeout=20)
     if h.empty:
         raise RuntimeError("empty")
-    s = h["Close"].copy()
+    s = adjusted_close(h)
     s.index = pd.to_datetime(s.index).tz_localize(None).normalize()
     return s
+
+
+def adjusted_close(h: pd.DataFrame) -> pd.Series:
+    """复权收盘价。Yahoo 收盘后几个小时内常常已有当天的原始收盘价，复权收盘价（Adj Close）却还是空的；
+    以前用 auto_adjust=True，当天收盘价就成了空值、被丢掉，数据日停在前一天（2026-12-18、12-19 早上都出过）。
+    这里只把最后一个有效复权价之后的空值，用同一天的原始收盘价补上：最近一天的复权系数是 1
+    （分红只调整除息日之前的价格），补上的值和 Yahoo 稍后给出的复权价相同。中间的空值不补。"""
+    raw = h["Close"].astype(float)
+    if "Adj Close" not in h.columns:  # 指数没有分红，没有复权列
+        return raw.copy()
+    adj = h["Adj Close"].astype(float).copy()
+    last_valid = adj.last_valid_index()
+    if last_valid is None:
+        raise RuntimeError("no adjusted close")
+    tail = adj.index > last_valid
+    adj[tail] = raw[tail]
+    return adj
 
 
 def fetch_price_stooq(ticker: str) -> pd.Series:
