@@ -1,11 +1,11 @@
 {
   "spec_version": "1.0",
-  "generated_at_utc": "2026-12-22T21:31:32Z",
-  "data_date": "2026-12-22",
-  "expected_data_date": "2026-12-22",
+  "generated_at_utc": "2026-12-23T21:31:26Z",
+  "data_date": "2026-12-23",
+  "expected_data_date": "2026-12-23",
   "complete": true,
   "issued_rows_this_run": 41,
-  "resolved_rows_this_run": 13,
+  "resolved_rows_this_run": 0,
   "late_not_issued": [],
   "data_issues": [],
   "sources": {
@@ -26,114 +26,114 @@
     "QQQ_iv": "Yahoo ^VXN"
   },
   "implied_vol_as_of": {
-    "SPY": "2026-12-22",
-    "QQQ": "2026-12-22"
+    "SPY": "2026-12-23",
+    "QQQ": "2026-12-23"
   },
   "daily": {
     "SPY": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 24.6,
-        "har": 26.2,
-        "implied": 13.11,
-        "combo": 22.09
+        "ewma": 24.61,
+        "har": 26.21,
+        "implied": 11.85,
+        "combo": 21.85
       }
     },
     "QQQ": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 35.4,
-        "har": 37.07,
-        "implied": 20.28,
-        "combo": 31.83
+        "ewma": 35.04,
+        "har": 36.41,
+        "implied": 18.01,
+        "combo": 30.97
       }
     },
     "IWM": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 22.41,
-        "har": 21.98,
-        "combo": 22.2
+        "ewma": 22.25,
+        "har": 21.8,
+        "combo": 22.03
       }
     },
     "XLK": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 45.99,
-        "har": 46.58,
-        "combo": 46.28
+        "ewma": 45.29,
+        "har": 45.0,
+        "combo": 45.14
       }
     },
     "XLF": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 19.11,
-        "har": 19.9,
-        "combo": 19.51
+        "ewma": 19.41,
+        "har": 20.58,
+        "combo": 20.01
       }
     },
     "XLE": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 28.82,
-        "har": 29.08,
-        "combo": 28.95
+        "ewma": 28.94,
+        "har": 29.07,
+        "combo": 29.0
       }
     },
     "XLV": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 17.7,
-        "har": 13.29,
-        "combo": 15.65
+        "ewma": 18.05,
+        "har": 14.3,
+        "combo": 16.28
       }
     },
     "XLY": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 22.82,
-        "har": 22.38,
-        "combo": 22.6
+        "ewma": 22.92,
+        "har": 22.48,
+        "combo": 22.7
       }
     },
     "XLP": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 16.11,
-        "har": 14.06,
-        "combo": 15.12
+        "ewma": 16.55,
+        "har": 16.1,
+        "combo": 16.33
       }
     },
     "XLI": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 24.88,
-        "har": 22.71,
-        "combo": 23.82
+        "ewma": 25.22,
+        "har": 23.01,
+        "combo": 24.14
       }
     },
     "XLB": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 23.17,
-        "har": 20.61,
-        "combo": 21.93
+        "ewma": 23.46,
+        "har": 20.91,
+        "combo": 22.22
       }
     },
     "XLU": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 16.15,
-        "har": 15.72,
-        "combo": 15.94
+        "ewma": 16.64,
+        "har": 17.08,
+        "combo": 16.86
       }
     },
     "SOXX": {
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "vol_1d_ann_pct": {
-        "ewma": 77.37,
-        "har": 77.17,
-        "combo": 77.27
+        "ewma": 76.0,
+        "har": 73.71,
+        "combo": 74.86
       }
     }
   },
@@ -1397,7 +1397,7 @@
     }
   },
   "counts": {
-    "ledger_rows": 653,
+    "ledger_rows": 694,
     "outcome_rows": 65
   }
 }
