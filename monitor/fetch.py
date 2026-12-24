@@ -22,6 +22,7 @@ import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pandas as pd
 import requests
@@ -39,6 +40,8 @@ CBOE_URL = "https://cdn.cboe.com/api/global/us_indices/daily_prices/{name}_Histo
 UST_URL = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
            "daily-treasury-rates.csv/{y}/all?type={kind}&field_tdr_date_value={y}&page&_format=csv")
 BLS_URL = "https://api.bls.gov/publicAPI/v1/timeseries/data/LNS14000000"
+SNAPSHOTS = Path(__file__).resolve().parents[1] / "data/snapshots.csv"
+GAP_LOOKBACK = 15  # 只检查、补齐最近这么多行里漏掉的收盘价
 _YF_LOCK = threading.Lock()
 LAST_SOURCES: dict[str, str] = {}  # 本次运行每个指标实际使用的来源，写进 latest.json
 
@@ -165,16 +168,54 @@ def fetch_price_yf(ticker: str) -> pd.Series:
         h = yf.Ticker(ticker).history(period="max", auto_adjust=False, timeout=20)
     if h.empty:
         raise RuntimeError("empty")
-    s = adjusted_close(h)
-    s.index = pd.to_datetime(s.index).tz_localize(None).normalize()
-    return s
+    h.index = pd.to_datetime(h.index).tz_localize(None).normalize()
+    return adjusted_close(fill_missing_closes(h, snapshot_closes(ticker), ticker))
+
+
+def snapshot_closes(ticker: str, path: Path = SNAPSHOTS) -> pd.Series:
+    """本仓库以前运行时记下的收盘价（data/snapshots.csv）：{数据日: 收盘价}。
+    只用当天美股收盘后（UTC 21:00 起）记下的行，避免把盘中价当成收盘价；同一数据日取最后一行。
+    文件或列不存在时返回空序列。"""
+    empty = pd.Series(dtype=float, index=pd.DatetimeIndex([]))
+    cols = [f"{ticker}_asof", f"{ticker}_close"]
+    if not path.exists():
+        return empty
+    df = pd.read_csv(path)
+    if not {"run_at_utc", *cols} <= set(df.columns):
+        return empty
+    df = df.dropna(subset=cols)
+    day = pd.to_datetime(df[cols[0]])
+    done = pd.to_datetime(df["run_at_utc"]).dt.tz_localize(None) >= day + pd.Timedelta(hours=21)
+    s = pd.Series(df[cols[1]].astype(float).values, index=pd.DatetimeIndex(day))[done.values]
+    return s[~s.index.duplicated(keep="last")].sort_index()
+
+
+def fill_missing_closes(h: pd.DataFrame, known: pd.Series, ticker: str = "") -> pd.DataFrame:
+    """Yahoo 偶尔会漏掉最近某一天（整行没有，或收盘价是空值）。漏了以后，"前一天"就错成了前两天，
+    单日涨跌、均线天数都会算错（2026-12-23 早上漏了 12-22，SOXX 实际 +1.8% 却报成 -3.0%）。
+    这里用本仓库当天记下的收盘价补上。只看最近 GAP_LOOKBACK 行，不补最新一天之后的日期；
+    那天之后有过拆股就不补（旧价格和新价格不是同一口径）。"""
+    valid = h["Close"].dropna()
+    if valid.empty or known.empty:
+        return h
+    start = h.index[-min(GAP_LOOKBACK, len(h))]
+    for d, close in known[(known.index > start) & (known.index < valid.index[-1])].items():
+        if d in valid.index:
+            continue
+        if "Stock Splits" in h.columns and (h.loc[h.index > d, "Stock Splits"].fillna(0) != 0).any():
+            log(f"[gap]  {ticker} {d.date()} 之后有拆股，没有补")
+            continue
+        log(f"[gap]  {ticker} {d.date()} Yahoo {'收盘价为空' if d in h.index else '整行缺失'}，用 snapshots.csv 的 {close} 补上")
+        h.loc[d, "Close"] = close
+    return h.sort_index()
 
 
 def adjusted_close(h: pd.DataFrame) -> pd.Series:
     """复权收盘价。Yahoo 收盘后几个小时内常常已有当天的原始收盘价，复权收盘价（Adj Close）却还是空的；
     以前用 auto_adjust=True，当天收盘价就成了空值、被丢掉，数据日停在前一天（2026-12-18、12-19 早上都出过）。
-    这里只把最后一个有效复权价之后的空值，用同一天的原始收盘价补上：最近一天的复权系数是 1
-    （分红只调整除息日之前的价格），补上的值和 Yahoo 稍后给出的复权价相同。中间的空值不补。"""
+    最后一个有效复权价之后的空值：直接用同一天的原始收盘价（最近一天的复权系数是 1）。
+    最近 GAP_LOOKBACK 行里、中间的空值：原始收盘价 × 复权系数。系数取后一个交易日的系数，
+    后一个交易日除息时再乘 (1 − 股息/当天原始收盘价)，和 Yahoo 的算法一致。更早的空值不动。"""
     raw = h["Close"].astype(float)
     if "Adj Close" not in h.columns:  # 指数没有分红，没有复权列
         return raw.copy()
@@ -184,6 +225,11 @@ def adjusted_close(h: pd.DataFrame) -> pd.Series:
         raise RuntimeError("no adjusted close")
     tail = adj.index > last_valid
     adj[tail] = raw[tail]
+    div = h["Dividends"].fillna(0.0) if "Dividends" in h.columns else pd.Series(0.0, index=h.index)
+    for i in range(len(adj) - 2, max(len(adj) - GAP_LOOKBACK, 0) - 1, -1):
+        if pd.isna(adj.iloc[i]) and pd.notna(raw.iloc[i]) and pd.notna(adj.iloc[i + 1]) and raw.iloc[i + 1]:
+            factor = adj.iloc[i + 1] / raw.iloc[i + 1] * (1 - div.iloc[i + 1] / raw.iloc[i])
+            adj.iloc[i] = raw.iloc[i] * factor
     return adj
 
 
