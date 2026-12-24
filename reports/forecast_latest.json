@@ -1,11 +1,11 @@
 {
   "spec_version": "1.0",
-  "generated_at_utc": "2026-12-23T21:31:26Z",
+  "generated_at_utc": "2026-12-24T13:33:44Z",
   "data_date": "2026-12-23",
   "expected_data_date": "2026-12-23",
   "complete": true,
-  "issued_rows_this_run": 41,
-  "resolved_rows_this_run": 0,
+  "issued_rows_this_run": 0,
+  "resolved_rows_this_run": 13,
   "late_not_issued": [],
   "data_issues": [],
   "sources": {
@@ -1316,27 +1316,27 @@
   "scoreboard": {
     "vol_1d": {
       "min_independent_dates": 250,
-      "independent_dates": 5,
+      "independent_dates": 6,
       "models": {
         "combo": {
-          "rows": 65,
-          "mean_loss": 1.459348,
-          "skill_vs_ewma": 0.017629
+          "rows": 78,
+          "mean_loss": 1.38794,
+          "skill_vs_ewma": 0.021157
         },
         "ewma": {
-          "rows": 65,
-          "mean_loss": 1.485537,
+          "rows": 78,
+          "mean_loss": 1.417939,
           "skill_vs_ewma": 0.0
         },
         "har": {
-          "rows": 65,
-          "mean_loss": 1.454232,
-          "skill_vs_ewma": 0.021073
+          "rows": 78,
+          "mean_loss": 1.385082,
+          "skill_vs_ewma": 0.023173
         },
         "implied": {
-          "rows": 10,
-          "mean_loss": 1.945218,
-          "skill_vs_ewma": -0.068428
+          "rows": 12,
+          "mean_loss": 1.622084,
+          "skill_vs_ewma": -0.005703
         }
       },
       "ready": false
@@ -1398,6 +1398,6 @@
   },
   "counts": {
     "ledger_rows": 694,
-    "outcome_rows": 65
+    "outcome_rows": 78
   }
 }
