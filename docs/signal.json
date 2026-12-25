@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated_at_utc": "2026-12-25T05:06:29Z",
+ "generated_at_utc": "2026-12-25T05:31:06Z",
  "data_date": "2026-12-24",
  "send_on_sgt": "2026-12-25",
  "sessions_after": [
@@ -24,6 +24,10 @@
    "1-8 21:30 非农就业",
    "1-13 21:30 CPI 通胀"
   ]
+ },
+ "market": {
+  "day": 0.0053,
+  "week": 0.0061
  },
  "moved_since_trigger": 0.0042,
  "items": [
@@ -114,12 +118,14 @@
    {
     "code": "NFP",
     "name": "非农就业",
+    "url": "https://www.bls.gov/news.release/empsit.nr0.htm",
     "date_et": "2027-01-08",
     "sgt": "2027-01-08 21:30"
    },
    {
     "code": "CPI",
     "name": "CPI 通胀",
+    "url": "https://www.bls.gov/news.release/cpi.nr0.htm",
     "date_et": "2027-01-13",
     "sgt": "2027-01-13 21:30"
    }
