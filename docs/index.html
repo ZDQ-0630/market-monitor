@@ -425,13 +425,15 @@ function renderLadder(d) {
   });
 }
 
-function renderKeys(d) {
+function renderKeys(d, sig) {
   const k = d.two_key;
   const r = el("div", { class: "row" }, rowHead("降风险：两把钥匙", k.active ? "已触发" : (k.trend.on && k.macro_on ? "两把都转动" : "未触发")));
   r.append(el("p", { class: "small" }, "两把同时转动才触发：新增资金全部买 VOO、卫星仓停止加仓；核心仓不卖。"));
   const t = k.trend;
   r.append(el("div", { class: "subhead" }, "趋势钥匙：", t.on ? "已转动" : t.on === false ? "未转动" : "数据不足"));
   r.append(el("p", {}, `${t.ticker} ${t.month ? t.month.replace("-", " 年 ") + " 月" : ""}月末收盘${t.on ? "低于" : "高于"} ${t.ma_months} 个月均线（约 ${num(t.ma, 2)}）；现价 ${num(t.close, 2)}，比均线${t.close_vs_ma < 0 ? "低" : "高"} ${pct(Math.abs(t.close_vs_ma), 1)}。${t.on ? "下个月末收盘重新站上均线才解除。" : ""}`));
+  const g = sig && sig.data_date === d.data_date ? sig.month_gate : null;
+  if (g && !g.closed) r.append(el("p", { class: "small" }, `下一次判定：${g.date} 收盘${t.on ? ` ≥ ${num(g.price, 2)} 才解除` : ` < ${num(g.price, 2)} 才转动`}。到时均线会换掉最早一个月、加进这个月，所以门槛和上面的均线不同。`));
   const c = k.credit;
   r.append(el("div", { class: "subhead" }, "宏观钥匙之一：高收益债利差", c.on ? "（已满足）" : ""));
   if (c.value !== null) {
@@ -777,7 +779,7 @@ async function main() {
   const trig = el("section", {}, el("h2", {}, "离触发还有多远"));
   for (const r of renderEntry(d) || []) trig.append(r);
   for (const r of renderLadder(d)) trig.append(r);
-  trig.append(renderKeys(d));
+  trig.append(renderKeys(d, sig));
   content.append(trig);
   content.append(renderEngine(d));
   content.append(renderHistory(d));
