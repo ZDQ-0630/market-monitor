@@ -18,6 +18,7 @@ from pathlib import Path
 import requests
 
 from forecast import calendar as cal
+from signals.build import updown_table
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = "data/notified.json"
@@ -36,7 +37,8 @@ def compose(s: dict, reasons: list[dict], weekly: bool, owner: str) -> tuple[str
     reasons = sorted(reasons, key=_rank)
     icon = ICON[s["signal"]]
     if weekly or not reasons:
-        title = f"{icon} {s['headline']}"
+        ud = {r["h"]: r["up"]["p"] for r in (s["forecast"].get("updown") or {}).get("QQQ") or []}
+        title = f"{icon} {s['headline']}" + (f"｜QQQ 一个月后上涨概率 {ud[20]:.0%}" if 20 in ud else "")
     elif reasons[0]["code"] == "signal_change":
         title = f"{icon} {reasons[0]['title']}"
     else:
@@ -51,9 +53,13 @@ def compose(s: dict, reasons: list[dict], weekly: bool, owner: str) -> tuple[str
         week = "；".join(f"{w['date'][5:]} {w['events']}" for w in s.get("week") or [])
         if m.get("week") is not None:
             lines.append(f"- **本周**：QQQ {m['week']:+.1%}（含分红）" + (f"；{week}" if week else ""))
-        lines += [f"- **预测**：{b['forecast']}", f"- **历史**：{b['history']}"]
+        if b.get("updown"):
+            lines.append(f"- **涨跌**：{b['updown']}（表在下面）")
+        lines += [f"- **区间**：{b['forecast']}", f"- **历史**：{b['history']}"]
     if b.get("watch"):
         lines.append("- **接下来看**：" + "；".join(b["watch"]))
+    if weekly and s["forecast"].get("updown"):
+        lines += ["", "**涨跌概率**（和发布日收盘比；括号里是平时；大跌、大涨指超过期限后面写的幅度）", "", *updown_table(s["forecast"])[:-1]]
     if any(x["key"].startswith("entry_") for x in s["items"]):
         lines += ["", "买完告诉 Claude 成交日期，信号才会切到下一步。"]
     lines += ["", f"[决策卡]({PAGE})｜{s['disclaimer']}"]

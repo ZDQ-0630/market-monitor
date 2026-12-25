@@ -65,10 +65,10 @@ def _iv(r: pd.Series, seed=2) -> pd.Series:
 
 def _workdir(tmp_path: Path, panel: list[str] | None = None) -> Path:
     (tmp_path / "forecast").mkdir()
-    spec = yaml.safe_load((ROOT / "forecast/forecast_spec.yaml").read_text(encoding="utf-8"))
+    spec = yaml.safe_load((ROOT / R.SPEC).read_text(encoding="utf-8"))
     if panel is not None:
         spec["panel"]["live"] = {"test": panel}
-    (tmp_path / "forecast/forecast_spec.yaml").write_text(yaml.safe_dump(spec, allow_unicode=True), encoding="utf-8")
+    (tmp_path / R.SPEC).write_text(yaml.safe_dump(spec, allow_unicode=True), encoding="utf-8")
     (tmp_path / "data").mkdir()
     for f, cols in (("forecast_ledger.csv", R.LEDGER_COLS), ("forecast_outcomes.csv", R.OUTCOME_COLS)):
         (tmp_path / "data" / f).write_text(",".join(cols) + "\n", encoding="utf-8")   # 空账本，不用仓库里的真实记录
@@ -189,7 +189,7 @@ def test_issue_weekly_on_friday_idempotent_and_resolve_later(tmp_path):
     out = R.run(root, fetcher=_fetcher(rets), now=now)
     led = _ledger(root)
     assert out["complete"] and out["data_date"] == "2026-12-11" and not out["late_not_issued"]
-    assert set(led["data_date"]) == {"2026-12-11"} and set(led["spec_version"].astype(str)) == {"1.0"}
+    assert set(led["data_date"]) == {"2026-12-11"} and set(led["spec_version"].astype(str)) == {"1.1"}
     assert set(led["target"]) == {"vol_1d", *E.WEEKLY_TARGETS}
     spy = led[led["ticker"] == "SPY"]
     assert set(spy[spy["target"] == "vol_1d"]["model"]) == {"ewma", "har", "implied", "combo"}
@@ -219,7 +219,8 @@ def test_issue_weekly_on_friday_idempotent_and_resolve_later(tmp_path):
     out2 = R.run(root, fetcher=_fetcher(more), now=now2)
     oc = _outcomes(root)
     assert set(oc["data_date"]) == {"2026-12-11"}
-    assert set(oc["target"]) == {"vol_1d", "vol_5d", "vol_20d", "q_20d", "dd5_20d", "dd10_20d", "up_5d", "up_20d"}
+    assert set(oc["target"]) == {"vol_1d", "vol_5d", "vol_20d", "q_20d", "dd5_20d", "dd10_20d", "up_5d", "up_20d",
+                                 "dn3_5d", "gain3_5d", "dn5_20d", "gain5_20d"}
     rr = more["SPY"]
     pos = rr.index.get_loc(pd.Timestamp("2026-12-11"))
     got = oc[(oc["ticker"] == "SPY") & (oc["target"] == "vol_20d")].iloc[0]
@@ -292,9 +293,52 @@ def test_scoreboard_skill_and_coverage():
 
 def test_full_spec_panel_runs(tmp_path):
     root = _workdir(tmp_path)
-    spec = yaml.safe_load((root / "forecast/forecast_spec.yaml").read_text(encoding="utf-8"))
+    spec = yaml.safe_load((root / R.SPEC).read_text(encoding="utf-8"))
     panel = [t for g in spec["panel"]["live"].values() for t in g]
     assert len(panel) == 13
     rets = {t: _returns(1700, seed=i) for i, t in enumerate(panel)}
     out = R.run(root, fetcher=_fetcher(rets), now=dt.datetime(2026, 12, 11, 22, 30, tzinfo=UTC))
     assert out["complete"] and set(_ledger(root)["ticker"]) == set(panel)
+
+
+# ---------------------------------------------------------------- v1.1：涨跌概率
+def test_end_probabilities_match_research_and_are_coherent():
+    from forecast.research import updown_study as U
+    r = _returns(2600, seed=8)
+    r = r.iloc[:int(M.weekly_positions(r.index)[-2]) + 1]                 # 停在某一周的最后一个交易日
+    iv = _iv(r, seed=9)
+    want = U.run(r, iv, {}, iv).query("date == @r.index[-1]").set_index("h")
+    live = {(tg, m): v for tg, h, m, f, v in E.forecasts_at_end(E.Prepared(r, iv), weekly=True)[0] if f == "p"}
+    for h, x in ((5, 3), (20, 5), (65, 10), (250, 20)):
+        for ev, tg in (("up", f"up_{h}d"), ("dn", f"dn{x}_{h}d"), ("bg", f"gain{x}_{h}d")):
+            assert live[(tg, "uncond")] == pytest.approx(want.loc[h, f"base_{ev}"], abs=1e-12), tg
+            if h == 250:
+                assert (tg, "fhs") not in live
+            else:
+                assert live[(tg, "fhs")] == pytest.approx(want.loc[h, f"fhs_{ev}"], abs=1e-12), tg
+        m = "uncond" if h == 250 else "fhs"
+        assert live[(f"gain{x}_{h}d", m)] <= live[(f"up_{h}d", m)] <= 1 - live[(f"dn{x}_{h}d", m)]
+
+
+def test_week_issued_by_the_old_version_is_topped_up_before_the_deadline(tmp_path):
+    root = _workdir(tmp_path, ["QQQ"])
+    rets = {"QQQ": _returns(2600, seed=3)}
+    now = dt.datetime(2026, 12, 11, 22, 30, tzinfo=UTC)
+    R.run(root, fetcher=_fetcher(rets), now=now)
+    full = _ledger(root)
+    old = full[~full["target"].isin([*E.TAIL_TARGETS, "up_65d", "up_250d"]) & ~((full["target"].str.startswith("up_")) & (full["model"] == "fhs"))]
+    old.to_csv(root / R.LEDGER, index=False)                             # 假装这一周是 v1.0 发的
+    out = R.run(root, fetcher=_fetcher(rets), now=now + dt.timedelta(hours=5))
+    key = ["target", "model", "field"]
+    assert out["issued_rows_this_run"] == len(full) - len(old) and not out["late_not_issued"]
+    assert _ledger(root).sort_values(key)["value"].tolist() == pytest.approx(full.sort_values(key)["value"].tolist())
+    old.to_csv(root / R.LEDGER, index=False)
+    late = R.run(root, fetcher=_fetcher(rets), now=dt.datetime(2026, 12, 14, 15, 0, tzinfo=UTC))   # 过了开盘：不补，也不报迟到
+    assert late["issued_rows_this_run"] == 0 and not late["late_not_issued"]
+
+
+def test_tail_outcomes():
+    r = pd.Series([0.0, *[math.log(0.99)] * 5, *[0.0] * 20], index=_returns(26, seed=1).index)
+    p, d = E.Path(r), r.index[0]
+    assert E.outcome(p, d, "dn3_5d")[2] == 1.0 and E.outcome(p, d, "gain3_5d")[2] == 0.0
+    assert E.outcome(p, d, "dn5_20d")[2] == 0.0 and E.outcome(p, d, "up_5d")[2] == 0.0      # 5 天跌 4.9%，不到 5%

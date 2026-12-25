@@ -1,4 +1,4 @@
-"""预测模型：按 forecast/forecast_spec.yaml v1.0 实现，参数事先写死，不调参。
+"""预测模型：按 forecast/forecast_spec_v1_1.yaml 实现（v1.0 的模型都没改），参数事先写死，不调参。
 
 逻辑与 forecast/research/replay_v1.py 里同名函数一致（回放结果就是用那份代码算的）；
 这里去掉了 scipy 依赖（正态分布函数用 math.erf），供每日实时运行使用。
@@ -10,7 +10,7 @@ import math
 import numpy as np
 import pandas as pd
 
-SPEC_VERSION = "1.0"
+SPEC_VERSION = "1.1"
 LAMBDA = 0.94        # EWMA 衰减（RiskMetrics）
 REFIT_EVERY = 21     # HAR 每 21 个交易日重估一次
 MIN_OBS = 1000       # HAR 至少 1000 个观测才开始预测

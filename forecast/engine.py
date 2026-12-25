@@ -16,10 +16,12 @@ DAILY_TARGETS = {"vol_1d": 1}
 WEEKLY_VOL = {"vol_5d": 5, "vol_20d": 20}
 QUANT_TARGETS = {"q_20d": 20, "q_65d": 65}
 DD_TARGETS = {"dd5_20d": (20, 0.05), "dd10_20d": (20, 0.10), "dd10_65d": (65, 0.10)}
-UP_TARGETS = {"up_5d": 5, "up_20d": 20}
-WEEKLY_TARGETS = [*WEEKLY_VOL, *QUANT_TARGETS, *DD_TARGETS, *UP_TARGETS]
+UP_TARGETS = {"up_5d": 5, "up_20d": 20, "up_65d": 65, "up_250d": 250}                      # 后两个是 v1.1 加的
+TAIL_TARGETS = {"dn3_5d": (5, -0.03), "gain3_5d": (5, 0.03), "dn5_20d": (20, -0.05), "gain5_20d": (20, 0.05),
+                "dn10_65d": (65, -0.10), "gain10_65d": (65, 0.10), "dn20_250d": (250, -0.20), "gain20_250d": (250, 0.20)}   # v1.1
+WEEKLY_TARGETS = [*WEEKLY_VOL, *QUANT_TARGETS, *DD_TARGETS, *UP_TARGETS, *TAIL_TARGETS]
 HORIZON = {**DAILY_TARGETS, **WEEKLY_VOL, **QUANT_TARGETS,
-           **{k: v[0] for k, v in DD_TARGETS.items()}, **UP_TARGETS}
+           **{k: v[0] for k, v in {**DD_TARGETS, **TAIL_TARGETS}.items()}, **UP_TARGETS}
 QFIELDS = ("q10", "q50", "q90")
 
 
@@ -111,6 +113,30 @@ def _quantiles_at_last(p: Prepared, h: int):
     return {"fhs": p.mu[t] * h + np.sqrt(fv[i]) * qz, "uncond": np.quantile(R[past], M.TAUS)}
 
 
+def _hit(R, x: float):
+    """期末收益有没有越过门槛：x = 0 是上涨，x < 0 是跌超，x > 0 是涨超。"""
+    thr = math.log1p(x)
+    return R > thr if x == 0 else (R <= thr if x < 0 else R >= thr)
+
+
+def _end_probs_at_last(p: Prepared, h: int, x: float) -> dict:
+    """期末收益越过门槛的概率：uncond 是历史频率；fhs 和收益区间出自同一个分布（250 日不发布 fhs）。"""
+    wk, t = p.wk, p.n - 1
+    R = M.fwd_sum(p.rr, h)[wk]
+    past = np.where((wk + h <= t) & ~np.isnan(R))[0]
+    if len(past) < M.MIN_PAST:
+        return {}
+    out = {"uncond": float(np.mean(_hit(R[past], x)))}
+    if h in p.F:
+        fv = p.F[h]["combo"][wk]
+        with np.errstate(invalid="ignore", divide="ignore"):
+            z = (R - p.mu[wk] * h) / np.sqrt(fv)
+        z = z[past][~np.isnan(z[past])]
+        if len(z) >= M.MIN_PAST and np.isfinite(fv[-1]):
+            out["fhs"] = float(np.mean(_hit(p.mu[t] * h + math.sqrt(fv[-1]) * z, x)))
+    return out
+
+
 def forecasts_at_end(p: Prepared, weekly: bool) -> tuple[list[tuple], dict]:
     """返回 (账本行 [(target, horizon, model, field, value)], 展示用说明)。"""
     t = p.n - 1
@@ -137,11 +163,15 @@ def forecasts_at_end(p: Prepared, weekly: bool) -> tuple[list[tuple], dict]:
         rows += [(tid, h, m, "p", float(v)) for m, v in res.items()]
         ctx[tid] = c
     for tid, h in UP_TARGETS.items():
-        R = M.fwd_sum(p.rr, h)
-        ev = np.where(np.isnan(R), np.nan, (R > 0).astype(float))
-        res, c = _prob_at_last(p, tid, h, ev, None)
+        res = _end_probs_at_last(p, h, 0.0)
+        if tid in ("up_5d", "up_20d"):                          # v1.0 的条件基准率照旧发布
+            R = M.fwd_sum(p.rr, h)
+            ev = np.where(np.isnan(R), np.nan, (R > 0).astype(float))
+            old, ctx[tid] = _prob_at_last(p, tid, h, ev, None)
+            res = {**old, **{k: v for k, v in res.items() if k not in old}}
         rows += [(tid, h, m, "p", float(v)) for m, v in res.items()]
-        ctx[tid] = c
+    for tid, (h, x) in TAIL_TARGETS.items():
+        rows += [(tid, h, m, "p", float(v)) for m, v in _end_probs_at_last(p, h, x).items()]
     if np.isfinite(p.ma200[t]):
         ctx["vs_ma200_pct"] = round(float(p.P[t] / p.ma200[t] - 1) * 100, 2)
     return rows, ctx
@@ -164,5 +194,7 @@ def outcome(p: Path, data_date: pd.Timestamp, target: str):
         return resolved, "R", float(np.sum(seg))
     if target.startswith("up_"):
         return resolved, "y", float(np.sum(seg) > 0)
+    if target in TAIL_TARGETS:
+        return resolved, "y", float(_hit(np.sum(seg), TAIL_TARGETS[target][1]))
     x = DD_TARGETS[target][1]
     return resolved, "y", float(np.min(p.P[pos + 1: pos + h + 1]) <= p.P[pos] * (1 - x))

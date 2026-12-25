@@ -1,4 +1,4 @@
-"""实时记录的打分（按规格 v1.0 的 scoring 部分）。
+"""实时记录的打分（按规格的 scoring 部分）。
 
 - 只用已结算的预测；正式结论只用不重叠的发布日（每隔 STEP 个发布日取一个，与回放相同）。
 - 面板里各标的同一天高度相关，所以报告的样本数是"独立日期数"，不是行数。
@@ -11,12 +11,21 @@ import math
 import numpy as np
 import pandas as pd
 
+from . import engine as E
+
 BASE = {"vol_1d": "ewma", "vol_5d": "ewma", "vol_20d": "ewma", "q_20d": "uncond", "q_65d": "uncond",
         "dd5_20d": "uncond", "dd10_20d": "uncond", "dd10_65d": "uncond", "up_5d": "uncond", "up_20d": "uncond"}
 STEP = {"vol_1d": 1, "vol_5d": 1, "vol_20d": 4, "q_20d": 4, "q_65d": 13, "dd5_20d": 4, "dd10_20d": 4,
         "dd10_65d": 13, "up_5d": 1, "up_20d": 4}
 MIN_DATES = {"vol_1d": 250, "vol_5d": 52, "vol_20d": 26, "q_20d": 26, "q_65d": 12, "dd5_20d": 26,
              "dd10_20d": 26, "dd10_65d": 12, "up_5d": 52, "up_20d": 26}  # up 两项规格未写，按同周期取值
+for _t, _h in {"up_65d": 65, "up_250d": 250, "dn3_5d": 5, "gain3_5d": 5, "dn5_20d": 20, "gain5_20d": 20,
+               "dn10_65d": 65, "gain10_65d": 65, "dn20_250d": 250, "gain20_250d": 250}.items():                 # v1.1
+    BASE[_t], STEP[_t], MIN_DATES[_t] = "uncond", max(1, _h // 5), {5: 52, 20: 26, 65: 12, 250: 5}[_h]
+NAMES = {"vol_1d": "次日波动", "vol_5d": "5 日波动", "vol_20d": "20 日波动", "q_20d": "20 日收益区间",
+         "q_65d": "65 日收益区间", "dd5_20d": "20 日内跌 5%", "dd10_20d": "20 日内跌 10%",
+         "dd10_65d": "65 日内跌 10%", **{k: f"{h} 日上涨" for k, h in E.UP_TARGETS.items()},
+         **{k: f"{h} 日后{'跌' if x < 0 else '涨'}超 {abs(x):.0%}" for k, (h, x) in E.TAIL_TARGETS.items()}}
 TAUS = {"q10": 0.1, "q50": 0.5, "q90": 0.9}
 
 
@@ -51,6 +60,13 @@ def _losses(tid: str, fc: pd.DataFrame, oc: pd.DataFrame) -> pd.DataFrame:
     d["log_loss"] = -(y * np.log(p) + (1 - y) * np.log(1 - p))
     d = d.rename(columns={"value": "p", "outcome": "y"})
     return d[key + ["model", "loss", "log_loss", "p", "y"]]
+
+
+def main_model(tid: str) -> str:
+    """展示和评分时看哪个模型。"""
+    if tid.startswith("vol_"):
+        return "combo"
+    return "cond_base_rate" if tid.startswith("dd") else ("uncond" if tid.endswith("_250d") else "fhs")
 
 
 def scoreboard(ledger: pd.DataFrame, outcomes: pd.DataFrame) -> dict:

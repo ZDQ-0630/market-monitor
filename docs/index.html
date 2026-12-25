@@ -141,6 +141,12 @@ table.data { border-collapse: collapse; font-size: 12px; font-variant-numeric: t
 table.data th, table.data td { padding: 4px 10px 4px 0; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 table.data th:first-child, table.data td:first-child { text-align: left; }
 table.data th { color: var(--ink-2); font-weight: 600; }
+.updown table.data { font-size: 13px; margin: 10px 0 4px; }
+.updown table.data td { padding: 7px 10px 7px 0; }
+.updown table.data td b { font-size: 15px; }
+.updown table.data tr > :last-child { padding-right: 0; }
+.updown .base { display: block; font-size: 12px; color: var(--ink-2); }
+.updown h3 { margin-top: 16px; }
 .board { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 8px 14px; align-items: center; font-size: 14px; }
 .meter { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
@@ -296,7 +302,8 @@ function renderSignal(sig, d) {
   const row = (k, v) => { if (v) dl.append(el("dt", {}, k), el("dd", {}, v)); };
   row("怎么做", b.do);
   row("卖不卖", b.sell);
-  row("预测", b.forecast);
+  row("涨跌", b.updown);
+  row("区间", b.forecast);
   row("历史", b.history);
   if ((b.watch || []).length) row("接着看", el("ul", {}, b.watch.map((w) => el("li", {}, w))));
   for (const r of (sig.alert && sig.alert.reasons) || []) row("大事", r.title + (r.history ? "。" + r.history : ""));
@@ -305,6 +312,28 @@ function renderSignal(sig, d) {
   s.append(el("p", { class: "small" }, since,
     sig.data_date !== d.data_date ? `信号停在美东 ${sig.data_date}，比下面的数据旧。` : "",
     " 没有“清仓”信号，原因见 ", el("a", { href: "https://github.com/ZDQ-0630/market-monitor/blob/main/signals/research/README.md" }, "历史检验"), "。"));
+  return s;
+}
+
+// 涨跌概率：dashboard.json 的 engine.tickers[].updown
+function renderUpDown(d) {
+  const ts = ((d.engine && d.engine.tickers) || []).filter((t) => (t.updown || []).length);
+  if (!ts.length) return null;
+  const s = el("section", { class: "updown" }, el("h2", {}, "涨跌概率"));
+  s.append(el("p", { class: "small" }, `和 ${short(ts[0].weekly_date)} 收盘比，到期那天收盘更高或更低的概率。大跌、大涨是指超过期限下面写的幅度。每周最后一个交易日更新。`));
+  const c = (x) => [el("b", {}, pct(x.p, 0)), el("span", { class: "base" }, `平时 ${pct(x.base, 0)}`)];
+  for (const t of ts) {
+    const tb = el("table", { class: "data" });
+    s.append(el("h3", {}, `${t.ticker}（对应 ${t.proxy_for}）`));
+    tb.append(el("tr", {}, ...["", "涨", "跌", "大跌", "大涨"].map((x) => el("th", {}, x))));
+    for (const r of t.updown) {
+      tb.append(el("tr", {}, el("td", {}, `${r.label}后`, el("span", { class: "base" }, `±${pct(r.x, 0)}`)), el("td", {}, ...c(r.up)), el("td", {}, ...c({ p: 1 - r.up.p, base: 1 - r.up.base })),
+        el("td", {}, ...c(r.dn)), el("td", {}, ...c(r.gain))));
+    }
+    s.append(tb);
+  }
+  s.append(el("p", { class: "small" }, "“涨”这一列总在平时水平附近：试过 10 种算法，没有一种能稳定猜得更准。“大跌”“大涨”会随市场波动变化，1 周和 1 个月的可信，3 个月的只作参考，1 年的就是历史频率。检验过程见 ",
+    el("a", { href: "https://github.com/ZDQ-0630/market-monitor/blob/main/forecast/research/README.md" }, "历史检验"), "。"));
   return s;
 }
 
@@ -772,6 +801,8 @@ async function main() {
   }
   renderMast(d);
   content.append(sig ? renderSignal(sig, d) : renderVerdict(d));
+  const ud = renderUpDown(d);
+  if (ud) content.append(ud);
   const rules = sig ? renderRules(d) : null;
   if (rules) content.append(rules);
   const iss = renderIssues(d);

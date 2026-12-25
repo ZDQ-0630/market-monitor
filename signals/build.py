@@ -33,6 +33,7 @@ HORIZON = 65                       # 判断题的期限：65 个交易日，约�
 NEAR_CREDIT = 0.10                 # 趋势钥匙已转动时，信用离阈值不到 0.10 个百分点就提前提醒
 SHOCK_GAP = 20                     # 同一种冲击 20 个交易日内只报第一次
 VIX_GAP = 60
+PROXY = {"QQQ": "QQQM", "SPY": "VOO"}
 LOG_FIELDS = ["data_date", "run_at_utc", "signal", "items", "trend_on", "macro_on", "protect", "credit_gap",
               "vix", "QQQ", "QQQM", "VOO", "events"]
 LABEL = {"buy": "买", "hold": "持有", "protect": "防守"}
@@ -185,6 +186,29 @@ def touch_prob(book: dict, drop: float) -> float:
     return pts[-1][1] if drop > pts[-1][0] else pts[0][1]
 
 
+def updown_reading(rows: list[dict]) -> str:
+    """一句话读法。5 个百分点、±20% 是事先定的分界，不是检验出来的。"""
+    d = max((r["up"]["p"] - r["up"]["base"] for r in rows if r["h"] <= 65), key=abs, default=0)
+    m = next((r for r in rows if r["h"] == 20), None)
+    ratio = (m["dn"]["p"] + m["gain"]["p"]) / max(m["dn"]["base"] + m["gain"]["base"], 1e-9) if m else 1
+    way = "方向上和平时差不多" if abs(d) < 0.05 else f"方向上比平时{'好' if d > 0 else '差'}一些"
+    return f"{way}，" + ("大涨和大跌都比平时更可能" if ratio >= 1.2 else "大涨和大跌都比平时少见" if ratio <= 0.8 else "波动和平时差不多")
+
+
+def updown_table(fc: dict) -> list[str]:
+    """涨跌概率表（Markdown），网页以外的地方用。"""
+    out = []
+    cell = lambda c: f"{pct(c['p'])}（{pct(c['base'])}）"                 # noqa: E731
+    for tk, rows in (fc.get("updown") or {}).items():
+        out += [f"| {tk}（对应 {PROXY[tk]}） | 涨 | 跌 | 大跌 | 大涨 |", "|---|---|---|---|---|"]
+        for r in rows:
+            down = {k: 1 - v for k, v in r["up"].items()}
+            out.append(f"| {r['label']}后（±{pct(r['x'])}） | **{pct(r['up']['p'])}**（{pct(r['up']['base'])}） | {cell(down)} | "
+                       f"{cell(r['dn'])} | {cell(r['gain'])} |")
+        out.append("")
+    return out
+
+
 def forecast_section(dash: dict, book: dict, sell: dict) -> dict:
     g = dash.get("engine") or {}
     q = next((t for t in g.get("tickers") or [] if t["ticker"] == "QQQ"), {})
@@ -196,6 +220,10 @@ def forecast_section(dash: dict, book: dict, sell: dict) -> dict:
     out = {"ticker": "QQQ", "data_date": g.get("data_date"), "weekly_date": q.get("weekly_date"),
            "q_20d": q.get("q_20d"), "q_65d": q.get("q_65d"), "vol_20d": q.get("vol_20d"),
            "next_rung": nxt, "rung_65d": p_rung, "state": state, "state_stats": book["state"][state]}
+    ud = {t["ticker"]: t["updown"] for t in g.get("tickers") or [] if t.get("updown") and t["ticker"] in PROXY}
+    out["updown"] = ud
+    out["updown_text"] = ("QQQ 上涨概率：" + "、".join(f"{r['label']} {pct(r['up']['p'])}" for r in ud["QQQ"])
+                          + "。" + updown_reading(ud["QQQ"])) if ud.get("QQQ") else None
     parts = []
     if q.get("q_65d"):
         parts.append(f"QQQ 未来约 3 个月，八成可能落在 {q['q_65d']['q10']:+.0f}% 到 {q['q_65d']['q90']:+.0f}%")
@@ -384,7 +412,7 @@ def evaluate(dash: dict, latest: dict, cfg: dict, ev_cfg: dict, book: dict, log:
         "data_date": iso, "send_on_sgt": (data_date + dt.timedelta(days=1)).isoformat(),
         "sessions_after": [add_sessions(data_date, k).isoformat() for k in range(1, 6)],
         "signal": code, "label": LABEL[code], "since": since, "headline": headline,
-        "brief": {"do": do, "sell": sell["text"], "forecast": fc["text"], "history": hist, "watch": watch},
+        "brief": {"do": do, "sell": sell["text"], "updown": fc["updown_text"], "forecast": fc["text"], "history": hist, "watch": watch},
         "market": market, "moved_since_trigger": moved, "items": items, "sell": sell, "forecast": fc, "month_gate": gate,
         "alert": {"notify": bool(reasons), "reasons": reasons}, "week": week,
         "calendar": {"released": done, "next": nxt, "covers_until": str(ev_cfg.get("covers_until"))},
@@ -405,11 +433,14 @@ def to_markdown(s: dict) -> str:
     b = s["brief"]
     icon = {"buy": "🟢", "hold": "⚪", "protect": "🔴"}[s["signal"]]
     lines = [f"# {icon} {s['headline']}", "", f"数据：美东 {s['data_date']} 收盘", "",
-             f"- 怎么做：{b['do']}", f"- 卖：{b['sell']}", f"- 预测：{b['forecast']}", f"- 历史：{b['history']}"]
+             f"- 怎么做：{b['do']}", f"- 卖：{b['sell']}", *([f"- 涨跌：{b['updown']}"] if b.get("updown") else []),
+             f"- 区间：{b['forecast']}", f"- 历史：{b['history']}"]
     if b["watch"]:
         lines.append("- 接下来看：" + "；".join(b["watch"]))
     if s["alert"]["reasons"]:
         lines += ["", "## 这个数据日的大事", *[f"- {r['title']}" + (f"。{r['history']}" if r.get("history") else "") for r in s["alert"]["reasons"]]]
+    if s["forecast"].get("updown"):
+        lines += ["", f"## 涨跌概率（{s['forecast']['weekly_date']} 发布，括号里是平时）", "", *updown_table(s["forecast"])[:-1]]
     lines += ["", "## 为什么没有“清仓”信号", f"{s['sell']['evidence']}。详见 `signals/research/README.md`。", "", f"> {s['disclaimer']}。"]
     return "\n".join(lines) + "\n"
 

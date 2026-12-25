@@ -240,7 +240,10 @@ def test_engine_numbers_map_to_the_next_ladder_rung(tmp_path):
                          "q_65d_pct": {"fhs": {"q10": -16.7, "q50": 5.9, "q90": 24.2}},
                          "dd5_20d": {"cond_base_rate": 0.41, "uncond": 0.27, "first_passage": 0.57},
                          "dd10_20d": {"cond_base_rate": 0.16, "uncond": 0.09},
-                         "dd10_65d": {"cond_base_rate": 0.30, "uncond": 0.23}} for t in ("QQQ", "SPY")},
+                         "dd10_65d": {"cond_base_rate": 0.30, "uncond": 0.23},
+                         "up_5d": {"uncond": 0.57, "cond_base_rate": 0.55, "fhs": 0.56}, "dn3_5d": {"uncond": 0.13, "fhs": 0.16},
+                         "gain3_5d": {"uncond": 0.17, "fhs": 0.22}, "up_250d": {"uncond": 0.79},
+                         "dn20_250d": {"uncond": 0.12}, "gain20_250d": {"uncond": 0.45}} for t in ("QQQ", "SPY")},
           "scoreboard": {"vol_1d": {"independent_dates": 3, "min_independent_dates": 250, "ready": False, "models": {}}}}
     out = _build(_root(tmp_path, fc=fc))
     g = out["engine"]
@@ -251,7 +254,10 @@ def test_engine_numbers_map_to_the_next_ladder_rung(tmp_path):
     assert [m["target"] for m in voo] == ["dd10_20d", "dd10_65d"] and "偏高" in voo[0]["note"]
     assert g["scoreboard"][0] == {"target": "vol_1d", "name": "次日波动", "n": 3, "need": 250, "ready": False,
                                   "skill": None, "auxiliary": False}
-    assert [c["grade"] for c in g["credibility"]] == ["good", "fair", "weak", "none"]
+    assert [c["grade"] for c in g["credibility"]] == ["good", "fair", "weak", "good", "none"]
+    ud = g["tickers"][0]["updown"]                                        # 没发布的期限不显示；1 年期只有历史频率
+    assert [r["label"] for r in ud] == ["1 周", "1 年"]
+    assert ud[0]["up"] == {"p": 0.56, "base": 0.57} and ud[0]["dn"]["p"] == 0.16 and ud[1]["up"] == {"p": 0.79, "base": 0.79}
 
 
 def test_no_mapping_when_next_rung_is_too_far(tmp_path):

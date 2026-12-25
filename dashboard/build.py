@@ -22,6 +22,7 @@ import pandas as pd
 import yaml
 
 from forecast import calendar as cal
+from forecast.score import NAMES, main_model
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = "docs/dashboard.json"
@@ -36,8 +37,11 @@ CREDIBILITY = [
     {"key": "vol", "name": "波动", "grade": "good", "text": "可信：三个年代都好于 EWMA 基准，2010 年后 20 日目标好 27%"},
     {"key": "range", "name": "收益区间", "grade": "fair", "text": "略好于历史分位数（2%–6%），80% 区间的实际覆盖率 77%–90%"},
     {"key": "drawdown", "name": "回撤概率", "grade": "weak", "text": "2010 年前好于平时频率；2010 年后两项 10% 回撤目标反而更差"},
-    {"key": "direction", "name": "涨跌方向", "grade": "none", "text": "没有预测力（所有市场、所有年代都在 ±1% 以内），所以不显示"},
+    {"key": "tail", "name": "大跌、大涨", "grade": "good", "text": "1 周和 1 个月可信：两个市场、两个年代共 16 格，全部好于平时频率（最多好 13%）"},
+    {"key": "direction", "name": "涨跌方向", "grade": "none", "text": "10 种算法都没能稳定好过平时频率，所以上涨概率总在平时水平附近"},
 ]
+# 涨跌概率表：期限名称、交易日数、跌超或涨超的门槛
+UPDOWN = [("1 周", 5, 0.03), ("1 个月", 20, 0.05), ("3 个月", 65, 0.10), ("1 年", 250, 0.20)]
 DIM_NAMES = {"price": "价格", "panic": "恐慌", "credit": "信用", "macro": "宏观", "policy": "政策", "theme": "主线"}
 
 
@@ -250,6 +254,18 @@ def _ann(v):
     return None if v is None else round(float(v), 1)
 
 
+def updown_rows(w: dict) -> list[dict]:
+    """涨跌概率：p 用和收益区间同源的 fhs（1 年期只有历史频率），base 是历史频率。"""
+    rows = []
+    for label, h, x in UPDOWN:
+        k = round(x * 100)
+        cells = {name: w.get(tid) or {} for name, tid in (("up", f"up_{h}d"), ("dn", f"dn{k}_{h}d"), ("gain", f"gain{k}_{h}d"))}
+        if all(c.get("uncond") is not None for c in cells.values()):
+            rows.append({"label": label, "h": h, "x": x,
+                         **{n: {"p": _num(c.get("fhs", c["uncond"])), "base": _num(c["uncond"])} for n, c in cells.items()}})
+    return rows
+
+
 def engine_section(fc: dict, ladder: list[dict]) -> dict:
     daily, weekly = fc.get("daily") or {}, fc.get("weekly") or {}
     tickers = []
@@ -266,6 +282,7 @@ def engine_section(fc: dict, ladder: list[dict]) -> dict:
             x = w.get(tid) or {}
             rec[tid] = ({"p": _num(x.get("cond_base_rate")), "base": _num(x.get("uncond")),
                          "first_passage": _num(x.get("first_passage"))} if x.get("cond_base_rate") is not None else None)
+        rec["updown"] = updown_rows(w)
         tickers.append(rec)
     by = {r["ticker"]: r for r in tickers}
     mapping = []
@@ -293,15 +310,11 @@ def engine_section(fc: dict, ladder: list[dict]) -> dict:
         if not cands:
             mapping.append({"ticker": row["ticker"], "rung": nxt["n"], "further": _num(-x), "proxy": proxy,
                             "target": None, "note": f"要再跌 {x:.1%}，没有对应的已登记预测目标（最深是 10%）"})
-    names = {"vol_1d": "次日波动", "vol_5d": "5 日波动", "vol_20d": "20 日波动", "q_20d": "20 日收益区间",
-             "q_65d": "65 日收益区间", "dd5_20d": "20 日内跌 5%", "dd10_20d": "20 日内跌 10%",
-             "dd10_65d": "65 日内跌 10%", "up_5d": "5 日上涨", "up_20d": "20 日上涨"}
     board = []
     for tid, rec in (fc.get("scoreboard") or {}).items():
-        main = "combo" if tid.startswith("vol_") else ("fhs" if tid.startswith("q_") else "cond_base_rate")
-        mm = (rec.get("models") or {}).get(main) or {}
+        mm = (rec.get("models") or {}).get(main_model(tid)) or {}
         skill = next((v for k, v in mm.items() if k.startswith("skill_vs_")), None)
-        board.append({"target": tid, "name": names.get(tid, tid), "n": rec.get("independent_dates", 0),
+        board.append({"target": tid, "name": NAMES.get(tid, tid), "n": rec.get("independent_dates", 0),
                       "need": rec.get("min_independent_dates"), "ready": bool(rec.get("ready")),
                       "skill": _num(skill), "auxiliary": tid.startswith("up_")})
     status = "live" if weekly else ("daily_only" if daily else "awaiting")
@@ -500,7 +513,7 @@ def build(root: Path = ROOT, fetcher=None, now: dt.datetime | None = None, force
         "data_issues": (latest.get("data_issues") or []) + issues,
         "links": {"repo": "https://github.com/ZDQ-0630/market-monitor",
                   "rules": "https://github.com/ZDQ-0630/market-monitor/blob/main/config/ips.yaml",
-                  "forecast_spec": "https://github.com/ZDQ-0630/market-monitor/blob/main/forecast/forecast_spec.yaml",
+                  "forecast_spec": "https://github.com/ZDQ-0630/market-monitor/blob/main/forecast/forecast_spec_v1_1.yaml",
                   "replay": "https://github.com/ZDQ-0630/market-monitor/blob/main/forecast/research/README.md"},
     }
     out = _clean(out)

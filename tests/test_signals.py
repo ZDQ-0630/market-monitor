@@ -45,7 +45,7 @@ def _dash(end="2026-12-24", closes=None, trend_on=True, macro_on=False, active=F
                     "credit": {"value": credit, "threshold": 1.0}, "sahm": {"value": -0.03, "threshold": 0.5}},
         "engine": {"data_date": end, "tickers": [{"ticker": "QQQ", "weekly_date": end, "vol_20d": 26.5,
                                                   "q_20d": {"q10": -7.1, "q50": 3.0, "q90": 9.8},
-                                                  "q_65d": {"q10": -8.9, "q50": 8.0, "q90": 20.2}}],
+                                                  "q_65d": {"q10": -8.9, "q50": 8.0, "q90": 20.2}, "updown": UPDOWN}],
                    "mapping": [{"ticker": "QQQM", "horizon": 20, "p": 0.07, "base": 0.11, "note": "x"},
                                {"ticker": "QQQM", "horizon": 65, "p": 0.27, "base": 0.24, "note": "x"}]},
         "history": {"ma200": {"dates": dates, "close": closes}},
@@ -55,6 +55,13 @@ def _dash(end="2026-12-24", closes=None, trend_on=True, macro_on=False, active=F
 def _latest(vix=15.7, alerts=()):
     return {"alerts": list(alerts), "macro": {"vix": vix},
             "etf": {"QQQ": {"close": 680.84}, "QQQM": {"close": 280.38}, "VOO": {"close": 680.68}}}
+
+
+def _ud(label, h, x, up, dn, gain):
+    return {"label": label, "h": h, "x": x, **{k: dict(zip(("p", "base"), v)) for k, v in (("up", up), ("dn", dn), ("gain", gain))}}
+
+
+UPDOWN = [_ud("1 周", 5, 0.03, (0.56, 0.57), (0.16, 0.13), (0.22, 0.17)), _ud("1 个月", 20, 0.05, (0.61, 0.62), (0.18, 0.14), (0.32, 0.25))]
 
 
 def _eval(dash=None, latest=None, log=(), snaps=()):
@@ -243,12 +250,14 @@ def test_notify_sends_weekly_and_each_event_once(tmp_path, monkeypatch):
     assert go(week, {}) is None and not posts                           # 本地没有令牌：只打印，不记成已发
     assert go(week) and go(week) is None and len(posts) == 1            # 重跑不重复发
     title, body = posts[0][1]["title"], posts[0][1]["body"]
-    assert title.startswith("🟢 买：建仓第一半") and body.startswith("@o ") and "**预测**" in body and "**本周**：QQQ" in body and "（含分红）" in body
+    assert title.startswith("🟢 买：建仓第一半") and body.startswith("@o ") and "**区间**" in body and "**本周**：QQQ" in body and "（含分红）" in body
 
     calm, _ = _eval(_dash(end="2026-12-28"), log=[_row(data_date="2026-12-24")])
     assert go(calm) is None and len(posts) == 1                         # 平常日子不发
     drop, _ = _eval(_dash(end="2026-12-29", closes=[600.0] * 259 + [570.0], first=BOUGHT), log=[_row(data_date="2026-12-28", signal="hold", items="")])
-    assert go(drop) and "大跌：QQQ 单日 -5.0%｜信号不变：持有" in posts[1][1]["title"] and "**预测**" not in posts[1][1]["body"]
+    assert go(drop) and "大跌：QQQ 单日 -5.0%｜信号不变：持有" in posts[1][1]["title"] and "**区间**" not in posts[1][1]["body"]
+    assert title.endswith("｜QQQ 一个月后上涨概率 61%") and "QQQ 上涨概率：1 周 56%、1 个月 61%。方向上和平时差不多，大涨和大跌都比平时更可能" in body
+    assert "| 1 个月后（±5%） | **61%**（62%） | 39%（38%） | 18%（14%） | 32%（25%） |" in body and "大跌 |" not in posts[1][1]["body"]
     drop["alert"]["reasons"].append({"code": "macro_key", "title": "晚到的数据", "history": None})
     assert go(drop) and "晚到的数据" in posts[2][1]["title"] and "大跌" not in posts[2][1]["body"]   # 同一天晚到的新事件补发，旧的不重复
     assert go(drop) is None
@@ -256,6 +265,16 @@ def test_notify_sends_weekly_and_each_event_once(tmp_path, monkeypatch):
     assert go(jobs) and posts[3][1]["title"].startswith("⚪ 持有") and len(posts) == 4   # 周五碰上非农：合成一条周报
     assert "非农就业已公布，数字见[官方发布](https://www.bls.gov/" in posts[3][1]["body"]
     assert json.loads((tmp_path / N.STATE).read_text()) == {"weekly": "2027-01-08", "alert": {"date": "2027-01-08", "codes": ["release_NFP"]}}
+
+
+def test_updown_reading_and_missing_probabilities():
+    calm = [_ud("1 个月", 20, 0.05, (0.66, 0.62), (0.05, 0.14), (0.12, 0.25))]
+    assert S.updown_reading(calm) == "方向上和平时差不多，大涨和大跌都比平时少见"
+    assert S.updown_reading([_ud("3 个月", 65, 0.1, (0.58, 0.70), (0.2, 0.1), (0.3, 0.3))]).startswith("方向上比平时差一些")
+    d = _dash()
+    d["engine"]["tickers"][0].pop("updown")                               # 预测引擎还没发布：消息照发，只是没有这张表
+    out, _ = _eval(d)
+    assert out["brief"]["updown"] is None and "上涨概率" not in N.compose(out, [], True, "o")[1] and "涨跌概率" not in S.to_markdown(out)
 
 
 def test_playbook_matches_what_the_messages_quote():
