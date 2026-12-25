@@ -138,6 +138,18 @@ def _end_probs_at_last(p: Prepared, h: int, x: float) -> dict:
     return out
 
 
+NOW_TARGETS = {**{k: (h, 0.0) for k, h in UP_TARGETS.items() if h <= 20}, **{k: v for k, v in TAIL_TARGETS.items() if v[0] <= 20}}
+
+
+def nowcast(r: pd.Series, iv: pd.Series | None) -> dict:
+    """1 周、1 个月的涨跌概率，每个交易日都算（只展示；账本仍然每周记一次）。prev 是前一个交易日的值，用来看出事前后变了多少。"""
+    out = {}
+    for k, x in (("now", r), ("prev", r.iloc[:-1])):
+        p = Prepared(x, iv)
+        out[k] = {tid: {m: round(v, 4) for m, v in _end_probs_at_last(p, h, thr).items()} for tid, (h, thr) in NOW_TARGETS.items()}
+    return {"data_date": r.index[-1].date().isoformat(), "prev_date": r.index[-2].date().isoformat(), **out}
+
+
 def forecasts_at_end(p: Prepared, weekly: bool) -> tuple[list[tuple], dict]:
     """返回 (账本行 [(target, horizon, model, field, value)], 展示用说明)。"""
     t = p.n - 1

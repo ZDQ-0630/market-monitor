@@ -222,6 +222,9 @@ def forecast_section(dash: dict, book: dict, sell: dict) -> dict:
            "next_rung": nxt, "rung_65d": p_rung, "state": state, "state_stats": book["state"][state]}
     ud = {t["ticker"]: t["updown"] for t in g.get("tickers") or [] if t.get("updown") and t["ticker"] in PROXY}
     out["updown"] = ud
+    out["updown_date"] = q.get("updown_date") or q.get("weekly_date")
+    m = next((r for r in ud.get("QQQ") or [] if r["h"] == 20 and r.get("prev")), None)
+    out["odds"] = {k: [m["prev"][k], m[k]["p"]] for k in ("up", "dn", "gain")} if m else None      # 前一个交易日 → 现在，一个月后
     out["updown_text"] = ("QQQ 上涨概率：" + "、".join(f"{r['label']} {pct(r['up']['p'])}" for r in ud["QQQ"])
                           + "。" + updown_reading(ud["QQQ"])) if ud.get("QQQ") else None
     parts = []
@@ -246,8 +249,9 @@ def history_text(kind: str, book: dict) -> str:
         return (f"1990 年以来纳指 100 第一次跌到距高点 −{q}% 有 {x['n']} 次：12 个月后 {pct(x['12m']['up'])} 上涨"
                 f"（平时 {pct(b['12m']['up'])}），最差 {pct(x['12m']['min'])}")
     x = book["shock"][kind]
-    return (f"1990 年以来类似的有 {x['n']} 次：3 个月后 {pct(x['3m']['up'])} 上涨（平时 {pct(b['3m']['up'])}），"
-            f"12 个月后 {pct(x['12m']['up'])}（平时 {pct(b['12m']['up'])}），平均 {pct(x['12m']['mean'], 0, True)}")
+    return (f"1990 年以来类似的有 {x['n']} 次：1 个月后 {pct(x['1m']['up'])} 上涨（平时 {pct(b['1m']['up'])}），"
+            f"跌超 5% 的 {pct(x['1m']['dn5'])}（{pct(b['1m']['dn5'])}），涨超 5% 的 {pct(x['1m']['gain5'])}（{pct(b['1m']['gain5'])}）；"
+            f"12 个月后 {pct(x['12m']['up'])} 上涨（{pct(b['12m']['up'])}）")
 
 
 # ---------------------------------------------------------------- 大事
@@ -262,12 +266,14 @@ def shocks(dash: dict, latest: dict, snaps: list[dict], data_date: dt.date, book
     if len(c) > SHOCK_GAP + 6:
         r1 = [c[i] / c[i - 1] - 1 for i in range(len(c) - SHOCK_GAP - 1, len(c))]
         r5 = [c[i] / c[i - 5] - 1 for i in range(len(c) - SHOCK_GAP - 1, len(c))]
-        if r1[-1] <= -0.04 and min(r1[:-1]) > -0.04:
-            add("day_down_4", f"大跌：QQQ 单日 {pct(r1[-1], 1, True)}")
-        if r1[-1] >= 0.04 and max(r1[:-1]) < 0.04:
-            add("day_up_4", f"大涨：QQQ 单日 {pct(r1[-1], 1, True)}")
+        if r1[-1] <= -0.03 and min(r1[:-1]) > -0.03:
+            add("day_down_3", f"大跌：QQQ 单日 {pct(r1[-1], 1, True)}")
+        if r1[-1] >= 0.03 and max(r1[:-1]) < 0.03:
+            add("day_up_3", f"大涨：QQQ 单日 {pct(r1[-1], 1, True)}")
         if r5[-1] <= -0.07 and min(r5[:-1]) > -0.07:
             add("week_down_7", f"大跌：QQQ 5 个交易日 {pct(r5[-1], 1, True)}")
+        if r5[-1] >= 0.07 and max(r5[:-1]) < 0.07:
+            add("week_up_7", f"大涨：QQQ 5 个交易日 {pct(r5[-1], 1, True)}")
     vix = (latest.get("macro") or {}).get("vix")
     if vix is not None and vix >= 30:
         before = [float(r["vix"]) for r in snaps if r.get("vix") and (r.get("QQQ_asof") or "") < data_date.isoformat()][-VIX_GAP:]
@@ -440,7 +446,7 @@ def to_markdown(s: dict) -> str:
     if s["alert"]["reasons"]:
         lines += ["", "## 这个数据日的大事", *[f"- {r['title']}" + (f"。{r['history']}" if r.get("history") else "") for r in s["alert"]["reasons"]]]
     if s["forecast"].get("updown"):
-        lines += ["", f"## 涨跌概率（{s['forecast']['weekly_date']} 发布，括号里是平时）", "", *updown_table(s["forecast"])[:-1]]
+        lines += ["", f"## 涨跌概率（截至 {s['forecast']['updown_date']}，括号里是平时）", "", *updown_table(s["forecast"])[:-1]]
     lines += ["", "## 为什么没有“清仓”信号", f"{s['sell']['evidence']}。详见 `signals/research/README.md`。", "", f"> {s['disclaimer']}。"]
     return "\n".join(lines) + "\n"
 

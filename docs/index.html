@@ -320,7 +320,7 @@ function renderUpDown(d) {
   const ts = ((d.engine && d.engine.tickers) || []).filter((t) => (t.updown || []).length);
   if (!ts.length) return null;
   const s = el("section", { class: "updown" }, el("h2", {}, "涨跌概率"));
-  s.append(el("p", { class: "small" }, `和 ${short(ts[0].weekly_date)} 收盘比，到期那天收盘更高或更低的概率。大跌、大涨是指超过期限下面写的幅度。每周最后一个交易日更新。`));
+  s.append(el("p", { class: "small" }, `和 ${short(ts[0].updown_date || ts[0].weekly_date)} 收盘比，到期那天收盘更高或更低的概率。大跌、大涨是指超过期限下面写的幅度。每个交易日收盘后更新。`));
   const c = (x) => [el("b", {}, pct(x.p, 0)), el("span", { class: "base" }, `平时 ${pct(x.base, 0)}`)];
   for (const t of ts) {
     const tb = el("table", { class: "data" });

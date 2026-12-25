@@ -136,7 +136,7 @@ def run(root: FsPath = ROOT, fetcher=None, now: dt.datetime | None = None) -> di
     issued_at = now.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     new_rows, new_out, late, errors = [], [], [], []
-    data_dates, ctx_all, iv_as_of = {}, {}, {}
+    data_dates, ctx_all, iv_as_of, now_all = {}, {}, {}, {}
     for tk in panel:
         if tk not in prices:
             continue
@@ -176,6 +176,8 @@ def run(root: FsPath = ROOT, fetcher=None, now: dt.datetime | None = None) -> di
                         new_rows.append([issued_at, ds, M.SPEC_VERSION, tk, tg, h, m, fld, _num(v)])
                 if ctx:
                     ctx_all[tk] = ctx
+            if tk in implied:                                 # QQQ 和 SPY：每天更新 1 周、1 个月的涨跌概率
+                now_all[tk] = E.nowcast(r, iv)
             path = E.Path(r)
             pend = sorted({(d, tg) for d, k, tg in issued if k == tk and (d, tk, tg) not in resolved})
             for d, tg in pend:
@@ -208,6 +210,7 @@ def run(root: FsPath = ROOT, fetcher=None, now: dt.datetime | None = None) -> di
         "implied_vol_as_of": iv_as_of,
         "daily": _daily_block(ledger),
         "weekly": _weekly_block(ledger, ctx_all, prev),
+        "nowcast": now_all or (prev or {}).get("nowcast") or {},
         "scoreboard": S.scoreboard(_num_df(ledger), _num_df(outcomes, "outcome")),
         "counts": {"ledger_rows": int(len(ledger)), "outcome_rows": int(len(outcomes))},
     }

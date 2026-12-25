@@ -94,6 +94,8 @@ def summary(p: np.ndarray, ev: list[int]) -> dict:
         x = x[~np.isnan(x)]
         if len(x):
             out[k] = {"n": int(len(x)), "mean": x.mean(), "median": np.median(x), "up": (x > 0).mean(), "min": x.min()}
+            if k == "1m":
+                out[k] |= {"dn5": (x <= -0.05).mean(), "gain5": (x >= 0.05).mean()}
     return out
 
 
@@ -323,7 +325,8 @@ def shock_study(D: dict) -> dict:
     p, r, r5 = c.to_numpy(), c.pct_change(), c.pct_change(5)
     vix = D["vix"].shift(-1)                                        # 还原成当天收盘值
     ok = c.index >= pd.Timestamp("1990-01-01")
-    masks = {"day_down_4": ((r <= -0.04), 20), "day_up_4": ((r >= 0.04), 20), "week_down_7": ((r5 <= -0.07), 20), "vix_30": ((vix >= 30), 60)}
+    masks = {"day_down_3": ((r <= -0.03), 20), "day_up_3": ((r >= 0.03), 20), "week_down_7": ((r5 <= -0.07), 20),
+             "week_up_7": ((r5 >= 0.07), 20), "vix_30": ((vix >= 30), 60)}
     out = {}
     for k, (m, gap) in masks.items():
         ev = first_in((m & ok).to_numpy(), gap)

@@ -25,7 +25,10 @@ STATE = "data/notified.json"
 PAGE = "https://zdq-0630.github.io/market-monitor/"
 ICON = {"buy": "🟢", "hold": "⚪", "protect": "🔴"}
 ORDER = ["signal_change", "new_item", "month_gate", "trend_key", "macro_key", "near_protect",
-         "day_down_4", "week_down_7", "vix_30", "day_up_4"]          # 标题只写最重要的一件；一级数据排最后
+         "day_down_3", "week_down_7", "vix_30", "day_up_3", "week_up_7"]          # 标题只写最重要的一件；一级数据排最后
+
+
+SHOCK = {"day_down_3", "week_down_7", "vix_30", "day_up_3", "week_up_7"}
 
 
 def _rank(r: dict) -> int:
@@ -36,11 +39,15 @@ def compose(s: dict, reasons: list[dict], weekly: bool, owner: str) -> tuple[str
     b, m = s["brief"], s.get("market") or {}
     reasons = sorted(reasons, key=_rank)
     icon = ICON[s["signal"]]
-    if weekly or not reasons:
+    odds = s["forecast"].get("odds")
+    top = reasons[0]["code"] if reasons else None
+    if not reasons or (weekly and top not in SHOCK | {"signal_change", "new_item"}):
         ud = {r["h"]: r["up"]["p"] for r in (s["forecast"].get("updown") or {}).get("QQQ") or []}
         title = f"{icon} {s['headline']}" + (f"｜QQQ 一个月后上涨概率 {ud[20]:.0%}" if 20 in ud else "")
-    elif reasons[0]["code"] == "signal_change":
+    elif top == "signal_change":
         title = f"{icon} {reasons[0]['title']}"
+    elif top in SHOCK and odds:
+        title = f"{icon} {reasons[0]['title']}｜一个月后上涨概率 {odds['up'][0]:.0%} → {odds['up'][1]:.0%}｜信号不变：{s['label']}"
     else:
         title = f"{icon} {reasons[0]['title']}｜信号不变：{s['label']}"
     lines = [f"@{owner} 数据截至美东 {s['data_date']} 收盘", ""]
@@ -48,6 +55,9 @@ def compose(s: dict, reasons: list[dict], weekly: bool, owner: str) -> tuple[str
         link = f"，数字见[官方发布]({r['url']})" if r.get("url") else ""
         move = f"；当天 QQQ {m['day']:+.1%}" if r["code"].startswith("release_") and m.get("day") is not None else ""
         lines.append(f"- **大事**：{r['title']}{link}{move}" + (f"。{r['history']}" if r.get("history") else ""))
+    if odds and any(r["code"] in SHOCK for r in reasons):
+        lines.append("- **概率变化**（QQQ 一个月后，出事前 → 现在）：" + "，".join(
+            f"{n} {odds[k][0]:.0%} → {odds[k][1]:.0%}" for k, n in (("up", "上涨"), ("dn", "跌超 5%"), ("gain", "涨超 5%"))))
     lines += [f"- **怎么做**：{b['do']}", f"- **卖**：{b['sell']}"]
     if weekly:
         week = "；".join(f"{w['date'][5:]} {w['events']}" for w in s.get("week") or [])
@@ -59,7 +69,7 @@ def compose(s: dict, reasons: list[dict], weekly: bool, owner: str) -> tuple[str
     if b.get("watch"):
         lines.append("- **接下来看**：" + "；".join(b["watch"]))
     if weekly and s["forecast"].get("updown"):
-        lines += ["", "**涨跌概率**（和发布日收盘比；括号里是平时；大跌、大涨指超过期限后面写的幅度）", "", *updown_table(s["forecast"])[:-1]]
+        lines += ["", "**涨跌概率**（和这天收盘比；括号里是平时；大跌、大涨指超过期限后面写的幅度）", "", *updown_table(s["forecast"])[:-1]]
     if any(x["key"].startswith("entry_") for x in s["items"]):
         lines += ["", "买完告诉 Claude 成交日期，信号才会切到下一步。"]
     lines += ["", f"[决策卡]({PAGE})｜{s['disclaimer']}"]

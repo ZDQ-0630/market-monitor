@@ -157,10 +157,10 @@ def test_signal_change_shock_vix_release_and_near_protect_notify():
     closes = [600.0] * 259 + [570.0]                                  # 单日 -5%
     out, _ = _eval(_dash(closes=closes), log=[_row()])
     r = out["alert"]["reasons"]
-    assert [x["code"] for x in r] == ["day_down_4"] and "-5.0%" in r[0]["title"] and "1990 年以来类似的有 44 次" in r[0]["history"]
+    assert [x["code"] for x in r] == ["day_down_3"] and "-5.0%" in r[0]["title"] and "1990 年以来类似的有" in r[0]["history"] and "跌超 5% 的" in r[0]["history"]
     closes = [600.0] * 250 + [570.0] + [571.0] * 8 + [545.0]          # 20 个交易日内第二次大跌：单日那条不再报
     out, _ = _eval(_dash(closes=closes), log=[_row()])
-    assert "day_down_4" not in [x["code"] for x in out["alert"]["reasons"]]
+    assert "day_down_3" not in [x["code"] for x in out["alert"]["reasons"]]
 
     snaps = [{"vix": "18", "QQQ_asof": d} for d in _sessions("2026-12-23", 30)]
     out, _ = _eval(latest=_latest(vix=31.2), log=[_row()], snaps=snaps)
@@ -267,6 +267,19 @@ def test_notify_sends_weekly_and_each_event_once(tmp_path, monkeypatch):
     assert json.loads((tmp_path / N.STATE).read_text()) == {"weekly": "2027-01-08", "alert": {"date": "2027-01-08", "codes": ["release_NFP"]}}
 
 
+def test_shock_message_shows_how_the_odds_moved():
+    for move, word in ((-0.032, "大跌"), (0.031, "大涨")):                 # 好消息和坏消息一样报
+        d = _dash(end="2026-12-29", closes=[600.0] * 259 + [600.0 * (1 + move)], first=BOUGHT)
+        rows = [dict(UPDOWN[1], prev={"up": 0.64, "dn": 0.12, "gain": 0.24})]
+        d["engine"]["tickers"][0].update(updown=rows, updown_date="2026-12-29")
+        out, _ = _eval(d, log=[_row(data_date="2026-12-28", signal="hold", items="")])
+        title, body = N.compose(out, out["alert"]["reasons"], False, "o")
+        assert title.startswith(f"⚪ {word}：QQQ 单日") and "｜一个月后上涨概率 64% → 61%｜信号不变：持有" in title
+        assert "上涨 64% → 61%，跌超 5% 12% → 18%，涨超 5% 24% → 32%" in body
+    out, _ = _eval(_dash(end="2026-12-31", closes=[600.0] * 259 + [570.0], first=BOUGHT), log=[_row(data_date="2026-12-30", signal="hold", items="")])
+    assert "大跌" in N.compose(out, out["alert"]["reasons"], True, "o")[0]      # 周报那天出大事：标题写大事
+
+
 def test_updown_reading_and_missing_probabilities():
     calm = [_ud("1 个月", 20, 0.05, (0.66, 0.62), (0.05, 0.14), (0.12, 0.25))]
     assert S.updown_reading(calm) == "方向上和平时差不多，大涨和大跌都比平时少见"
@@ -282,5 +295,7 @@ def test_playbook_matches_what_the_messages_quote():
     assert b["n"] == 25 and b["3m"]["up"] == pytest.approx(0.80) and BOOK["baseline"]["3m"]["up"] == pytest.approx(0.70, abs=0.01)
     m = BOOK["sell"]["main"]
     assert (m["n"], m["right"], m["n_2010"], m["right_2010"]) == (20, 5, 11, 2)
+    for k in ("day_down_3", "day_up_3", "week_down_7", "week_up_7", "vix_30"):
+        assert BOOK["shock"][k]["1m"].keys() >= {"up", "dn5", "gain5"}
     html = (ROOT / "docs/index.html").read_text(encoding="utf-8")
     assert 'RAW + "signal.json"' in html and "renderSignal(sig, d) : renderVerdict(d)" in html

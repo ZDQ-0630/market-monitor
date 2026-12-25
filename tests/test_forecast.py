@@ -359,3 +359,17 @@ def test_three_month_odds_are_shown_as_history_but_still_scored():
     assert [shown_model(t) for t in ("up_5d", "dn5_20d", "up_65d", "gain10_65d", "up_250d", "q_65d", "dd10_65d")] == \
         ["fhs_c", "fhs_c", "uncond", "uncond", "uncond", "fhs_c", "cond_base_rate"]
     assert scored_model("up_65d") == "fhs_c"
+
+
+def test_nowcast_runs_midweek_and_reacts_to_a_crash():
+    r = _returns(2600, seed=8)
+    pos = next(i for i in range(len(r) - 1, 0, -1) if r.index[i].weekday() == 1)      # 停在某个周二
+    r = r.iloc[:pos + 1].copy()
+    r.iloc[-1] = -0.08
+    n = E.nowcast(r, _iv(r, seed=9))
+    assert n["data_date"] == r.index[-1].date().isoformat() and n["prev_date"] == r.index[-2].date().isoformat()
+    assert n["now"]["dn5_20d"]["fhs_c"] > n["prev"]["dn5_20d"]["fhs_c"] + 0.03 and n["now"]["gain5_20d"]["fhs_c"] > n["prev"]["gain5_20d"]["fhs_c"]
+    last_week = E.Prepared(r.iloc[:int(M.weekly_positions(r.index)[-2]) + 1], _iv(r, seed=9))
+    weekly = {(t, m): v for t, h, m, f, v in E.forecasts_at_end(last_week, weekly=True)[0]}
+    same = E.nowcast(last_week.r, _iv(r, seed=9))["now"]                   # 每周最后一天，两种算法一样
+    assert same["up_20d"]["fhs_c"] == pytest.approx(weekly[("up_20d", "fhs_c")], abs=1e-4)

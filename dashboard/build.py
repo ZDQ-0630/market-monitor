@@ -254,9 +254,11 @@ def _ann(v):
     return None if v is None else round(float(v), 1)
 
 
-def updown_rows(w: dict) -> list[dict]:
-    """涨跌概率：base 是历史频率；p 在 1 周、1 个月用和收益区间同源的 fhs_c，3 个月和 1 年就是历史频率。"""
-    rows = []
+def updown_rows(w: dict, nc: dict | None = None) -> list[dict]:
+    """涨跌概率：base 是历史频率；p 在 1 周、1 个月用和收益区间同源的 fhs_c，3 个月和 1 年就是历史频率。
+    nc 是每天更新的 1 周、1 个月概率，比每周发布的新；prev 是前一个交易日的值。"""
+    rows, nc = [], nc or {}
+    w = {**w, **(nc.get("now") or {})}
     for label, h, x in UPDOWN:
         k = round(x * 100)
         tids = {"up": f"up_{h}d", "dn": f"dn{k}_{h}d", "gain": f"gain{k}_{h}d"}
@@ -264,6 +266,9 @@ def updown_rows(w: dict) -> list[dict]:
         if all(c.get("uncond") is not None for c in cells.values()):
             rows.append({"label": label, "h": h, "x": x,
                          **{n: {"p": _num(c.get(shown_model(tids[n]), c["uncond"])), "base": _num(c["uncond"])} for n, c in cells.items()}})
+            old = {n: ((nc.get("prev") or {}).get(t) or {}).get(shown_model(t)) for n, t in tids.items()}
+            if all(v is not None for v in old.values()):
+                rows[-1]["prev"] = {n: _num(v) for n, v in old.items()}
     return rows
 
 
@@ -284,7 +289,9 @@ def engine_section(fc: dict, ladder: list[dict]) -> dict:
             x = w.get(tid) or {}
             rec[tid] = ({"p": _num(x.get("cond_base_rate")), "base": _num(x.get("uncond")),
                          "first_passage": _num(x.get("first_passage"))} if x.get("cond_base_rate") is not None else None)
-        rec["updown"] = updown_rows(w)
+        nc = (fc.get("nowcast") or {}).get(t) or {}
+        rec["updown"] = updown_rows(w, nc)
+        rec["updown_date"] = nc.get("data_date") or w.get("data_date")
         tickers.append(rec)
     by = {r["ticker"]: r for r in tickers}
     mapping = []
