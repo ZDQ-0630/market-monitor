@@ -1,6 +1,6 @@
 {
   "spec_version": "1.2",
-  "generated_at_utc": "2026-12-25T06:16:43Z",
+  "generated_at_utc": "2026-12-25T06:23:37Z",
   "data_date": "2026-12-24",
   "expected_data_date": "2026-12-24",
   "complete": true,
@@ -2073,7 +2073,7 @@
       "prev_date": "2026-12-23",
       "now": {
         "up_5d": {
-          "uncond": 0.5676,
+          "uncond": 0.5682,
           "fhs_c": 0.5569
         },
         "up_20d": {
@@ -2099,7 +2099,7 @@
       },
       "prev": {
         "up_5d": {
-          "uncond": 0.5676,
+          "uncond": 0.5682,
           "fhs_c": 0.5543
         },
         "up_20d": {
