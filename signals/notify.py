@@ -50,7 +50,7 @@ def compose(s: dict, reasons: list[dict], weekly: bool, owner: str) -> tuple[str
     if weekly:
         week = "；".join(f"{w['date'][5:]} {w['events']}" for w in s.get("week") or [])
         if m.get("week") is not None:
-            lines.append(f"- **本周**：QQQ {m['week']:+.1%}" + (f"；{week}" if week else ""))
+            lines.append(f"- **本周**：QQQ {m['week']:+.1%}（含分红）" + (f"；{week}" if week else ""))
         lines += [f"- **预测**：{b['forecast']}", f"- **历史**：{b['history']}"]
     if b.get("watch"):
         lines.append("- **接下来看**：" + "；".join(b["watch"]))

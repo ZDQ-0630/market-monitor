@@ -243,7 +243,7 @@ def test_notify_sends_weekly_and_each_event_once(tmp_path, monkeypatch):
     assert go(week, {}) is None and not posts                           # 本地没有令牌：只打印，不记成已发
     assert go(week) and go(week) is None and len(posts) == 1            # 重跑不重复发
     title, body = posts[0][1]["title"], posts[0][1]["body"]
-    assert title.startswith("🟢 买：建仓第一半") and body.startswith("@o ") and "**预测**" in body and "**本周**：QQQ" in body
+    assert title.startswith("🟢 买：建仓第一半") and body.startswith("@o ") and "**预测**" in body and "**本周**：QQQ" in body and "（含分红）" in body
 
     calm, _ = _eval(_dash(end="2026-12-28"), log=[_row(data_date="2026-12-24")])
     assert go(calm) is None and len(posts) == 1                         # 平常日子不发

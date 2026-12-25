@@ -310,7 +310,7 @@ def evaluate(dash: dict, latest: dict, cfg: dict, ev_cfg: dict, book: dict, log:
         if base and closes.get(iso):
             moved = round(closes[iso] / base[-1] - 1, 4)
 
-    # QQQ 当天和本周的涨跌（本周 = 和上周最后一个交易日比）
+    # QQQ 当天和本周的涨跌（本周 = 和上周最后一个交易日比）；用复权价，所以含分红
     monday = (data_date - dt.timedelta(days=data_date.weekday())).isoformat()
     seq = [(d, c) for d, c in sorted(closes.items()) if c is not None and d <= iso]
     before = [c for d, c in seq if d < monday]
