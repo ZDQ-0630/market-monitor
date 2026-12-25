@@ -96,7 +96,7 @@ def main():
                 row.update({f"{lab} 年化": k1, f"{lab} 持有": k0, f"{lab} 回撤": m1, f"{lab} 持有回撤": m0})
             rows.append(row)
     T = pd.DataFrame(rows)
-    T.round(4).to_csv(Path(__file__).with_name("exit_rules.csv"), index=False)
+    T.round(6).to_csv(Path(__file__).with_name("exit_rules.csv"), index=False)
     pd.set_option("display.width", 260, "display.max_columns", 40)
     f = {k: "{:.0%}".format for k in T.columns if k not in ("警报", "解除", "次数")} | {k: "{:.1%}".format for k in T.columns if "年化" in k or k.endswith("持有")}
     print(T.to_string(index=False, formatters=f))
