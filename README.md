@@ -3,7 +3,7 @@
 **分工**：Python（GitHub Actions 免费运行）负责数字；Claude 定时任务负责解读和提醒。
 **原则**：每月按规则决策，每日只做监控；绝大多数日子应当是"⚪ 无事"。
 
-**决策卡（手机打开）**：<https://zdq-0630.github.io/market-monitor/> —— 今天按规则要不要动、离每个触发还有多远、预测引擎的参考区间和概率、历史图。只整理规则状态和统计事实，不是投资建议。
+**决策卡（手机打开）**：<https://zdq-0630.github.io/market-monitor/> —— 最上面是买卖信号（买 / 持有 / 防守），下面是离每个触发还有多远、预测引擎的参考区间和概率、历史图。只整理规则状态和统计事实，不是投资建议。
 
 ## 每天发生什么
 | 新加坡时间 | 谁 | 做什么 |
@@ -27,6 +27,8 @@
 - `data/state.json`：规则状态（同一档位只报警一次）
 - `reports/latest.json`、`reports/daily/*.md`：机器摘要和每日日报（含抄底框架的数据维度 `framework` 和技术位置 `technical`）
 - `forecast/`：可打分的预测引擎（规格、模型、账本、打分），与 IPS 规则分开，见 `forecast/README.md`
+- `signals/`：买卖信号（`build.py` → `docs/signal.json`、`reports/signal_latest.md`、`data/signal_log.csv`），历史检验在 `signals/research/`
+- `config/events.yaml`：FOMC、CPI、非农、PCE 的官方日期，用来判断昨晚有没有大事
 - `dashboard/build.py`：把规则状态、预测和历史序列整理成 `docs/dashboard.json`
 - `docs/`：决策卡网页（GitHub Pages，`main` 分支的 `/docs` 目录）；页面打开时读取最新的 `dashboard.json`
 - `tests/`：离线测试（合成数据），每次运行前自动执行

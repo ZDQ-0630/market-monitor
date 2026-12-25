@@ -1,0 +1,237 @@
+"""买卖信号的离线测试（合成数据，不访问网络）。运行：python -m pytest -q tests/test_signals.py"""
+import copy
+import csv
+import datetime as dt
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+from forecast import calendar as cal
+from signals import build as S
+
+ROOT = Path(__file__).resolve().parents[1]
+NOW = dt.datetime(2026, 12, 24, 22, 0, tzinfo=dt.timezone.utc)
+BOOK = json.loads((ROOT / "signals/playbook.json").read_text(encoding="utf-8"))
+CFG = yaml.safe_load((ROOT / "config/ips.yaml").read_text(encoding="utf-8"))
+EVENTS = yaml.safe_load((ROOT / "config/events.yaml").read_text(encoding="utf-8"))
+
+
+def _sessions(end: str, n: int) -> list[str]:
+    d, out = dt.date.fromisoformat(end), []
+    while len(out) < n:
+        if cal.is_session(d):
+            out.append(d.isoformat())
+        d -= dt.timedelta(days=1)
+    return out[::-1]
+
+
+def _dash(end="2026-12-24", closes=None, trend_on=True, macro_on=False, active=False, credit=0.57, first=None, second=None):
+    dates = _sessions(end, 260)
+    closes = closes or [600.0] * 260
+    fh = {"triggered_on": "2026-12-22", "bought_on": None, "weight": 0.5, "trigger_score": 4, "auto_score": 4,
+          "early_trigger": {"met": False}, "deadline_reached": False}
+    fh.update(first or {})
+    sched = second if second is not None else [{"date": d, "weight": 0.1667, "due": False, "bought": False}
+                                               for d in ("2027-01-22", "2027-02-22", "2027-03-22")]
+    return {
+        "data_date": end, "data_issues": [],
+        "entry_plan": {"split": {"QQQM": 0.65, "VOO": 0.35}, "first_half": fh, "second_half": sched},
+        "ladder": [{"ticker": "QQQM", "next": {"n": 2, "price": 249.77, "further": -0.1092}},
+                   {"ticker": "VOO", "next": {"n": 2, "price": 571.21, "further": -0.1608}}],
+        "two_key": {"active": active, "macro_on": macro_on, "trend": {"on": trend_on, "ma_months": 10},
+                    "credit": {"value": credit, "threshold": 1.0}, "sahm": {"value": -0.03, "threshold": 0.5}},
+        "engine": {"data_date": end, "tickers": [{"ticker": "QQQ", "weekly_date": end, "vol_20d": 26.5,
+                                                  "q_20d": {"q10": -7.1, "q50": 3.0, "q90": 9.8},
+                                                  "q_65d": {"q10": -8.9, "q50": 8.0, "q90": 20.2}}],
+                   "mapping": [{"ticker": "QQQM", "horizon": 20, "p": 0.07, "base": 0.11, "note": "x"},
+                               {"ticker": "QQQM", "horizon": 65, "p": 0.27, "base": 0.24, "note": "x"}]},
+        "history": {"ma200": {"dates": dates, "close": closes}},
+    }
+
+
+def _latest(vix=15.7, alerts=()):
+    return {"alerts": list(alerts), "macro": {"vix": vix},
+            "etf": {"QQQ": {"close": 680.84}, "QQQM": {"close": 280.38}, "VOO": {"close": 680.68}}}
+
+
+def _eval(dash=None, latest=None, log=(), snaps=()):
+    return S.evaluate(dash or _dash(), latest or _latest(), CFG, EVENTS, BOOK, list(log), list(snaps), NOW)
+
+
+BOUGHT = {"bought_on": "2026-12-28"}
+
+
+# ---------------------------------------------------------------- 三种信号
+def test_triggered_but_not_bought_stays_a_buy_signal():
+    out, row = _eval()
+    assert out["signal"] == "buy" and out["since"] == "2026-12-22"
+    assert "建仓第一半" in out["headline"] and "计划总额的 50%（QQQM 65%，VOO 35%）" in out["brief"]["do"]
+    assert "12-28 22:30" in out["brief"]["do"]                       # 圣诞和周末之后的第一个开盘
+    assert "没有卖出信号" in out["brief"]["sell"] and "信用还差 0.43" in out["brief"]["sell"]
+    assert "1990 年以来同样的买入信号有 25 次" in out["brief"]["history"]
+    # 得分回落也不取消
+    out, _ = _eval(_dash(first={"auto_score": 1}))
+    assert out["signal"] == "buy"
+
+
+def test_forecast_uses_the_historical_frequency_for_the_actual_rung():
+    out, _ = _eval()
+    t = BOOK["touch_65"]
+    assert t["0.125"] < out["forecast"]["rung_65d"] < t["0.100"]                  # 再跌 10.92%，在两个格点之间
+    assert "八成可能落在 -9% 到 +20%" in out["brief"]["forecast"] and "249.77（再跌 10.9%）" in out["brief"]["forecast"]
+    q = {x["id"]: x for x in out["questions"]}
+    assert q["rung_65"]["base"] == out["forecast"]["rung_65d"] and q["up_65"]["due"] == "2027-04-01"
+    assert S.touch_prob(BOOK, 0.9) == t["0.400"]
+
+
+def test_hold_after_buying_and_second_half_due_one_session_early():
+    out, _ = _eval(_dash(first=BOUGHT))
+    assert out["signal"] == "hold" and not out["items"] and "照常按 65/35 买" in out["brief"]["do"]
+    assert "只有趋势钥匙转动时" in out["brief"]["history"]
+    # 2027-02-22 是周一：周五收盘后的数据（新加坡周六早上）就要提醒
+    out, _ = _eval(_dash(end="2027-02-19", first=BOUGHT))
+    assert [x["key"] for x in out["items"]] == ["entry_2_1", "entry_2_2"]
+    sched = [{"date": "2027-01-22", "weight": 0.1667, "bought": True}, {"date": "2027-02-22", "weight": 0.1667, "bought": False}]
+    out, _ = _eval(_dash(end="2027-02-19", first=BOUGHT, second=sched))
+    assert [x["key"] for x in out["items"]] == ["entry_2_2"] and "计划总额的 16.7%" in out["brief"]["do"]
+
+
+def test_protect_overrides_buy_and_sends_new_money_to_voo():
+    out, _ = _eval(_dash(active=True, macro_on=True, credit=1.2))
+    assert out["signal"] == "protect" and "全部买 VOO" in out["brief"]["do"] and "核心仓不卖" in out["brief"]["sell"]
+    out, _ = _eval(_dash(active=True, macro_on=True, credit=1.2, first=BOUGHT))
+    assert "只买 VOO" in out["brief"]["do"] and "两把都转动" in out["brief"]["history"]
+
+
+# ---------------------------------------------------------------- 月末门槛
+def test_month_gate_equals_the_ten_month_average_rule():
+    dates = _sessions("2026-12-24", 260)
+    closes = [500 + 20 * int(d[5:7]) if d[:4] == "2026" else 480.0 for d in dates]
+    g = S.month_gate(_dash(closes=closes), dt.date(2026, 12, 24), True)
+    nine = [500 + 20 * m for m in range(3, 12)]                       # 3 月到 11 月的月末收盘
+    assert g["price"] == pytest.approx(sum(nine) / 9) and g["date"] == "2026-12-31" and not g["closed"]
+    x = g["price"]                                                    # 恰好在门槛上 = 恰好等于 10 个月均线
+    assert x == pytest.approx((sum(nine) + x) / 10)
+
+
+def test_month_end_close_confirms_the_flip_once():
+    dates = _sessions("2026-12-31", 260)
+    closes = [600.0 if d < "2026-12-31" else 650.0 for d in dates]
+    out, row = _eval(_dash(end="2026-12-31", closes=closes, first=BOUGHT))
+    assert out["month_gate"]["closed"] and any(r["code"] == "month_gate" and "解除" in r["title"] for r in out["alert"]["reasons"])
+    # 下一个交易日趋势钥匙真的解除，不再重复报
+    out, _ = _eval(_dash(end="2027-01-04", closes=[650.0] * 260, trend_on=False, first=BOUGHT), log=[{k: str(v) for k, v in row.items()}])
+    assert not any(r["code"] == "trend_key" for r in out["alert"]["reasons"])
+    # 如果月末那天没报过，就补报
+    lost = {k: str(v) for k, v in row.items()} | {"events": ""}
+    out, _ = _eval(_dash(end="2027-01-04", closes=[650.0] * 260, trend_on=False, first=BOUGHT), log=[lost])
+    assert any(r["code"] == "trend_key" for r in out["alert"]["reasons"])
+
+
+# ---------------------------------------------------------------- 大事提醒
+def _row(**kw):
+    base = {"data_date": "2026-12-23", "signal": "buy", "items": "entry_1", "trend_on": "True", "macro_on": "False",
+            "protect": "False", "credit_gap": "0.6", "vix": "17", "events": ""}
+    return {k: str(v) for k, v in (base | kw).items()}
+
+
+def test_quiet_day_does_not_notify():
+    out, _ = _eval(log=[_row()])
+    assert out["alert"] == {"notify": False, "reasons": []}
+
+
+def test_signal_change_shock_vix_release_and_near_protect_notify():
+    out, _ = _eval(_dash(first=BOUGHT), log=[_row()])
+    assert [r["title"] for r in out["alert"]["reasons"]] == ["信号变了：买 → 持有"]
+
+    closes = [600.0] * 259 + [570.0]                                  # 单日 -5%
+    out, _ = _eval(_dash(closes=closes), log=[_row()])
+    r = out["alert"]["reasons"]
+    assert [x["code"] for x in r] == ["day_down_4"] and "-5.0%" in r[0]["title"] and "1990 年以来类似的有 44 次" in r[0]["history"]
+    closes = [600.0] * 250 + [570.0] + [571.0] * 8 + [545.0]          # 20 个交易日内第二次大跌：单日那条不再报
+    out, _ = _eval(_dash(closes=closes), log=[_row()])
+    assert "day_down_4" not in [x["code"] for x in out["alert"]["reasons"]]
+
+    snaps = [{"vix": "18", "QQQ_asof": d} for d in _sessions("2026-12-23", 30)]
+    out, _ = _eval(latest=_latest(vix=31.2), log=[_row()], snaps=snaps)
+    assert [x["code"] for x in out["alert"]["reasons"]] == ["vix_30"]
+    out, _ = _eval(latest=_latest(vix=31.2), log=[_row()], snaps=snaps + [{"vix": "30.5", "QQQ_asof": "2026-12-23"}])
+    assert not out["alert"]["notify"]
+
+    out, _ = _eval(_dash(end="2027-01-08"), log=[_row(data_date="2027-01-07")])
+    r = out["alert"]["reasons"]
+    assert r[0]["code"] == "release_NFP" and r[0]["needs_search"] and out["calendar"]["released"][0]["sgt"] == "2027-01-08 21:30"
+
+    out, _ = _eval(_dash(credit=0.93), log=[_row(credit_gap="0.85")])
+    assert [x["code"] for x in out["alert"]["reasons"]] == ["near_protect"]
+    out, _ = _eval(_dash(credit=0.95), log=[_row(credit_gap="0.93")])
+    assert not out["alert"]["notify"]
+
+
+def test_events_that_arrived_after_the_daily_alert_are_reported_next_day():
+    prev = {"data_date": "2026-12-23", "events": "大跌：QQQ 单日 -4.6%"}
+    out, _ = _eval(log=[_row(**prev, run_at_utc="2026-12-23T21:31:00Z")])         # 新加坡 05:31：赶上了
+    assert not out["alert"]["notify"]
+    out, row = _eval(log=[_row(**prev, run_at_utc="2026-12-24T03:00:00Z")])       # 新加坡 11:00：晚了
+    assert [r["code"] for r in out["alert"]["reasons"]] == ["late"] and "-4.6%" in out["alert"]["reasons"][0]["title"]
+    assert row["events"] == ""                                                    # 补报不会再被补报
+
+
+def test_ladder_item_lasts_a_week_and_keeps_the_combined_multiple():
+    alert = {"level": "red", "code": "LADDER_QQQM_1", "msg": "QQQM 越过抄底阶梯第 1–2 档 → 按规则额外投入 1.5× 月定投额（限价单分批执行）"}
+    out, row = _eval(_dash(first=BOUGHT), _latest(alerts=[alert]), log=[_row(signal="hold", items="")])
+    assert out["signal"] == "buy" and "额外 1.5× 月定投额" in out["brief"]["do"] and "距高点 −20%" in out["brief"]["history"]
+    log = [{k: str(v) for k, v in row.items()}]
+    out, _ = _eval(_dash(end="2026-12-30", first=BOUGHT), log=log)
+    assert out["signal"] == "buy" and not out["alert"]["notify"]
+    out, _ = _eval(_dash(end="2027-01-05", first=BOUGHT), log=log)
+    assert out["signal"] == "hold"
+    out, _ = _eval(_dash(first=BOUGHT), _latest(alerts=[alert | {"repeat": True}]))      # 休市沿用的旧报警不算
+    assert out["signal"] == "hold"
+
+
+# ---------------------------------------------------------------- 日历、日志、整体运行
+def test_event_calendar_is_valid_and_not_running_out():
+    n = {k: len(v) for k, v in EVENTS["events"].items()}
+    assert n == {"FOMC": 7, "CPI": 12, "NFP": 12, "PCE": 12}
+    for days in EVENTS["events"].values():
+        assert days == sorted(days) and all(cal.is_session(dt.date.fromisoformat(d)) for d in days)
+    assert S.et_to_sgt(dt.date(2027, 1, 27), "14:00").strftime("%m-%d %H:%M") == "01-28 03:00"      # 冬令时
+    assert S.et_to_sgt(dt.date(2027, 7, 14), "08:30").strftime("%m-%d %H:%M") == "07-14 20:30"      # 夏令时
+
+
+def test_build_writes_files_and_one_log_row_per_data_date(tmp_path):
+    for d in ("docs", "reports", "config", "data", "signals"):
+        (tmp_path / d).mkdir()
+    (tmp_path / "config/ips.yaml").write_text(yaml.safe_dump(CFG, allow_unicode=True), encoding="utf-8")
+    (tmp_path / "config/events.yaml").write_text(yaml.safe_dump(EVENTS, allow_unicode=True), encoding="utf-8")
+    (tmp_path / "signals/playbook.json").write_text(json.dumps(BOOK), encoding="utf-8")
+    (tmp_path / "reports/latest.json").write_text(json.dumps(_latest()), encoding="utf-8")
+
+    def go(dash, now=NOW):
+        (tmp_path / "docs/dashboard.json").write_text(json.dumps(dash), encoding="utf-8")
+        return S.build(tmp_path, now=now)
+
+    go(_dash())
+    first = (tmp_path / S.OUT).read_text(encoding="utf-8")
+    go(_dash(), NOW + dt.timedelta(hours=1))
+    assert (tmp_path / S.OUT).read_text(encoding="utf-8") == first       # 内容没变就不重写，不产生空提交
+    go(_dash(first=BOUGHT))                                              # 同一数据日记录了买入：改写当天那一行
+    go(_dash(end="2026-12-28", first=BOUGHT))
+    with (tmp_path / S.LOG).open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert [(r["data_date"], r["signal"]) for r in rows] == [("2026-12-24", "hold"), ("2026-12-28", "hold")]
+    assert rows[0]["run_at_utc"] == "2026-12-24T22:00:00Z"
+    text = (tmp_path / S.OUT_MD).read_text(encoding="utf-8")
+    assert text.startswith("# ⚪ 持有") and "不是持牌投资建议" in text
+
+
+def test_playbook_matches_what_the_messages_quote():
+    b = BOOK["buy_trigger"]
+    assert b["n"] == 25 and b["3m"]["up"] == pytest.approx(0.80) and BOOK["baseline"]["3m"]["up"] == pytest.approx(0.70, abs=0.01)
+    m = BOOK["sell"]["main"]
+    assert (m["n"], m["right"], m["n_2010"], m["right_2010"]) == (20, 5, 11, 2)
+    html = (ROOT / "docs/index.html").read_text(encoding="utf-8")
+    assert 'RAW + "signal.json"' in html and "renderSignal(sig, d) : renderVerdict(d)" in html

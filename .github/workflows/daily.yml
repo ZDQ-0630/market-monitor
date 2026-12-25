@@ -10,7 +10,7 @@ on:
   workflow_dispatch: {}   # 允许在 GitHub 网页上手动运行
   push:                   # 代码或规则更新时立即跑一次（机器人提交的数据不会触发）
     branches: [main]
-    paths: ["monitor/**", "config/**", "forecast/**", "dashboard/**", "docs/**", "tests/**", ".github/workflows/**"]
+    paths: ["monitor/**", "config/**", "forecast/**", "dashboard/**", "signals/**", "docs/**", "tests/**", ".github/workflows/**"]
 
 permissions:
   contents: write
@@ -30,7 +30,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python -m pytest -q --ignore=tests/test_forecast.py --ignore=tests/test_dashboard.py   # 规则监控的测试；预测和决策卡的测试在下面各自那一步
+      - run: python -m pytest -q --ignore=tests/test_forecast.py --ignore=tests/test_dashboard.py --ignore=tests/test_signals.py   # 规则监控的测试；预测、决策卡、买卖信号的测试在下面各自那一步
       - run: python -u -m monitor.run ${{ github.event_name == 'schedule' && '--skip-if-done' || '' }}
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}   # 可选；未设置时自动使用替代官方源
@@ -50,6 +50,12 @@ jobs:
           python -u -m dashboard.build
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+      - name: Signal（买卖信号 docs/signal.json，读上面三步的结果；失败不影响它们的提交）
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python -m pytest -q tests/test_signals.py
+          python -u -m signals.build
       - name: Commit results
         run: |
           git config user.name "market-monitor-bot"

@@ -65,9 +65,13 @@ entry_plan:
       ticker: QQQ
       above_ma200_days: 5         # QQQ 收盘连续 5 个交易日站上 200 日均线 → 提前买第一半
     # 第一半在以下三者中最早满足的那天触发：得分 ≥ trigger_score、early_trigger、deadline
+    # 进度记录（不是规则）：触发只发生一次，之后得分回落也不取消；没填 bought_on 之前，信号一直是“买”
+    triggered_on: "2026-12-22"    # 数据日 12-21，框架得分 4/6（价格、恐慌、宏观、主线），18:23 复核判定
+    bought_on: null               # 实际买入日期（美东交易日）。买完告诉 Claude 来填，第二半的三个日期从这天起算
   second_half:
     weight: 0.50                  # 分 3 次，在第一半触发日满 1、2、3 个月的那天各买计划总额的 1/6（遇休市顺延）
     months_after_first: [1, 2, 3]
+    bought: []                    # 进度记录：每买完一次加一个日期
   split: {QQQM: 0.65, VOO: 0.35}
   two_key_override: "买入当天两把钥匙处于触发状态时，按 IPS 这笔钱全部买 VOO、不买 QQQM"
   framework:

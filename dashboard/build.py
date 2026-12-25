@@ -88,7 +88,7 @@ def _roll_to_session(d: dt.date) -> dt.date:
     return d
 
 
-def entry_section(cfg: dict, latest: dict, today: dt.date) -> dict | None:
+def entry_section(cfg: dict, latest: dict, today: dt.date, data_date: dt.date | None = None) -> dict | None:
     plan = cfg.get("entry_plan") or {}
     if plan.get("status") != "active":
         return None
@@ -98,18 +98,22 @@ def entry_section(cfg: dict, latest: dict, today: dt.date) -> dict | None:
     split = plan.get("split") or {}
     out: dict = {"split": split, "two_key_override": plan.get("two_key_override"),
                  "confirmed": str(plan.get("confirmed")) if plan.get("confirmed") else None}
-    trig = fh.get("triggered_on")
-    if trig:                                   # 第一半已触发：显示第二半的日程
-        t0 = dt.date.fromisoformat(str(trig))
-        months = (plan.get("second_half") or {}).get("months_after_first", [1, 2, 3])
+    trig, bought = fh.get("triggered_on"), fh.get("bought_on")
+    if trig or bought:                         # 第一半已触发：第二半的日程从实际买入日算起，还没买就先按触发日预排
+        t0 = dt.date.fromisoformat(str(bought or trig))
+        sh = plan.get("second_half") or {}
+        months, n_bought = sh.get("months_after_first", [1, 2, 3]), len(sh.get("bought") or [])
+        # 到期日落在周一时，周二才有下一次运行；所以下一个交易日到期的也算到期，周六就能看到
+        horizon = max(today, cal.next_session(data_date)) if data_date else today
         sched = []
-        for k in months:
+        for i, k in enumerate(months):
             d = _roll_to_session((pd.Timestamp(t0) + pd.DateOffset(months=int(k))).date())
-            sched.append({"date": d.isoformat(), "weight": round(plan["second_half"]["weight"] / len(months), 4),
-                          "due": d <= today})
-        out["first_half"] = {"triggered_on": t0.isoformat()}
+            sched.append({"date": d.isoformat(), "weight": round(sh["weight"] / len(months), 4),
+                          "due": d <= horizon, "bought": i < n_bought})
         out["second_half"] = sched
-        return out
+        if bought:
+            out["first_half"] = {"triggered_on": str(trig) if trig else None, "bought_on": t0.isoformat()}
+            return out
 
     dims = fw.get("dims") or {}
     data_keys = ["price", "panic", "credit", "macro"]
@@ -177,6 +181,7 @@ def entry_section(cfg: dict, latest: dict, today: dt.date) -> dict | None:
     auto_score = data_score + (1 if policy_ok == 1 else 0)
     review = ["theme"] + (["policy"] if policy_ok is None else [])
     out["first_half"] = {
+        "triggered_on": str(trig) if trig else None, "bought_on": None,
         "weight": fh.get("weight"), "trigger_score": need,
         "data_score": data_score, "data_missing": missing,
         "auto_score": auto_score, "policy": policy_ok, "review_dims": review,
@@ -312,12 +317,14 @@ def verdict(entry: dict | None, ladder: list[dict], keys: dict, latest: dict, to
     for a in latest.get("alerts") or []:
         if a.get("level") == "red":
             actions.append(a["msg"] + ("（沿用上次，数据未更新）" if a.get("repeat") else ""))
-    if entry and "first_half" in entry and "triggered_on" not in entry["first_half"]:
+    if entry and not entry["first_half"].get("bought_on"):
         fh = entry["first_half"]
         buy = f"买入计划总额的 {fh['weight']:.0%}（QQQM {entry['split'].get('QQQM', 0):.0%} / VOO {entry['split'].get('VOO', 0):.0%}）"
         if keys.get("active"):
             buy += "；两把钥匙处于触发状态，这笔钱全部买 VOO"
-        if fh["early_trigger"]["met"]:
+        if fh.get("triggered_on"):
+            actions.append(f"建仓第一半：{fh['triggered_on']} 已触发，还没有记录买入 → {buy}")
+        elif fh["early_trigger"]["met"]:
             actions.append(f"建仓第一半：{fh['early_trigger']['ticker']} 已连续 {fh['early_trigger']['days_above']} 个交易日站上 200 日线 → {buy}")
         elif fh["deadline_reached"]:
             actions.append(f"建仓第一半：已到截止日 {fh['deadline']} → 照买，{buy}")
@@ -335,9 +342,10 @@ def verdict(entry: dict | None, ladder: list[dict], keys: dict, latest: dict, to
             else:
                 notes.append(f"建仓第一半：{have}，就算{rv}{'都' if len(parts) > 1 else ''}满足也只有 {fh['max_possible']} 分，今天不会因为得分触发")
     elif entry and entry.get("second_half"):
-        for s in entry["second_half"]:
-            if s["date"] == today.isoformat():
-                actions.append(f"建仓第二半：今天按计划买入计划总额的 {s['weight']:.1%}")
+        for i, s in enumerate(entry["second_half"], 1):
+            if s["due"] and not s["bought"]:
+                actions.append(f"建仓第二半第 {i} 次：{s['date']} 到期，还没有记录买入 → 买入计划总额的 {s['weight']:.1%}"
+                               + ("；两把钥匙处于触发状态，这笔钱全部买 VOO" if keys.get("active") else ""))
     for r in ladder:
         if r["hit"] >= 0 and r["next"]:
             notes.append(f"抄底阶梯 {r['ticker']}：已触发到第 {r['hit'] + 1} 档，第 {r['next']['n']} 档在 {r['next']['price']}（再跌 {-r['next']['further']:.1%}）")
@@ -456,7 +464,7 @@ def build(root: Path = ROOT, fetcher=None, now: dt.datetime | None = None, force
 
     data_date = max(p["as_of"] for p in latest["etf"].values() if isinstance(p, dict) and p.get("as_of"))
     today_sgt = (now.astimezone(dt.timezone.utc) + dt.timedelta(hours=8)).date()
-    entry = entry_section(cfg, latest, today_sgt)
+    entry = entry_section(cfg, latest, today_sgt, dt.date.fromisoformat(data_date))
     ladder = ladder_section(cfg, latest)
     keys = two_key_section(cfg, latest)
     issues = []

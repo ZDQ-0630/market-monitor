@@ -51,8 +51,17 @@ section { padding: 30px 0 6px; border-top: 1px solid var(--rule); margin-top: 26
 .chip.act { background: var(--crit-bg); color: var(--crit-ink); }
 .chip.pending, .chip.watch { background: var(--warn-bg); color: var(--warn-ink); }
 .chip.quiet { background: var(--ok-bg); color: var(--ok-ink); }
-.verdict h1 { font-size: 32px; line-height: 1.25; margin: 12px 0 10px; letter-spacing: 0.01em; }
+.verdict h1 { font-size: 32px; line-height: 1.25; margin: 12px 0 10px; letter-spacing: 0.01em; text-wrap: balance; }
 .verdict .cond { margin: 0 0 12px; color: var(--ink); }
+.chip.buy { background: var(--ok-bg); color: var(--ok-ink); }
+.chip.hold { background: var(--track); color: var(--ink-2); }
+.chip.protect { background: var(--crit-bg); color: var(--crit-ink); }
+.sig { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); margin: 6px 0 0; }
+.sig dt, .sig dd { margin: 0; padding: 9px 0; border-top: 1px solid var(--rule); }
+.sig dt { font-weight: 600; }
+.sig dd ul { list-style: none; margin: 0; padding: 0; }
+.rules { margin-top: 22px; }
+.rules h2 { font-size: 16px; margin-bottom: 6px; }
 .points { list-style: none; padding: 0; margin: 0; }
 .points li { position: relative; padding-left: 16px; margin: 4px 0; color: var(--ink-2); font-size: 14px; }
 .points li::before { content: ""; position: absolute; left: 2px; top: 0.72em; width: 6px; height: 6px; border-radius: 50%; background: var(--covered); }
@@ -160,10 +169,12 @@ footer p { margin: 6px 0; }
 <script src="vendor/chart.umd.min.js"></script>
 <script>
 "use strict";
+const RAW = "https://raw.githubusercontent.com/ZDQ-0630/market-monitor/main/docs/";
 const SOURCES = [
   "https://raw.githubusercontent.com/ZDQ-0630/market-monitor/main/docs/dashboard.json",
   "./dashboard.json",
 ];
+const SIGNAL_SOURCES = [RAW + "signal.json", "./signal.json"];
 const ICON = {
   check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   cross: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -171,6 +182,7 @@ const ICON = {
   alert: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l6 11H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.6" r="0.9" fill="currentColor"/></svg>',
   pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
 };
+const SIGNAL_CHIP = { buy: ["买入信号", "check"], hold: ["持有", "pause"], protect: ["防守", "alert"] };
 const CHIP = { act: ["需要操作", "alert"], pending: ["待复核", "ask"], watch: ["观察", "pause"], quiet: ["无事", "check"] };
 
 // ---------- 小工具 ----------
@@ -248,9 +260,9 @@ function ruler(opts, aria) {
 }
 
 // ---------- 读取数据 ----------
-async function load() {
+async function load(sources) {
   const bust = Math.floor(Date.now() / 300000);
-  const tries = SOURCES.map((u) => fetch(`${u}?v=${bust}`, { cache: "no-store" })
+  const tries = sources.map((u) => fetch(`${u}?v=${bust}`, { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))));
   const res = await Promise.allSettled(tries);
   const ok = res.filter((x) => x.status === "fulfilled").map((x) => x.value);
@@ -272,6 +284,35 @@ function renderMast(d) {
       `数据停在美东 ${d.data_date} 收盘，之后已有 ${lag.length} 个交易日收盘（${lag.map(short).join("、")}）还没更新。` +
       "GitHub 的定时运行常晚几个小时，下面的结论可能已经过期。"));
   }
+}
+
+// 买卖信号：signals/build.py 生成的 signal.json。读不到时整块不显示，退回原来的规则结论。
+function renderSignal(sig, d) {
+  const [label, icon] = SIGNAL_CHIP[sig.signal] || SIGNAL_CHIP.hold;
+  const s = el("div", { class: "verdict" });
+  s.append(el("span", { class: `chip ${sig.signal}`, html: ICON[icon] + label }));
+  s.append(el("h1", {}, sig.headline));
+  const b = sig.brief, dl = el("dl", { class: "sig" });
+  const row = (k, v) => { if (v) dl.append(el("dt", {}, k), el("dd", {}, v)); };
+  row("怎么做", b.do);
+  row("卖不卖", b.sell);
+  row("预测", b.forecast);
+  row("历史", b.history);
+  if ((b.watch || []).length) row("接着看", el("ul", {}, b.watch.map((w) => el("li", {}, w))));
+  for (const r of (sig.alert && sig.alert.reasons) || []) row("大事", r.title + (r.history ? "。" + r.history : ""));
+  s.append(dl);
+  const since = sig.signal === "buy" ? `${short(sig.since)} 触发${sig.moved_since_trigger === null ? "" : `，到现在 QQQ ${pct(sig.moved_since_trigger, 1, true)}`}。` : `这个信号从数据日 ${short(sig.since)} 开始。`;
+  s.append(el("p", { class: "small" }, since,
+    sig.data_date !== d.data_date ? `信号停在美东 ${sig.data_date}，比下面的数据旧。` : "",
+    " 没有“清仓”信号，原因见 ", el("a", { href: "https://github.com/ZDQ-0630/market-monitor/blob/main/signals/research/README.md" }, "历史检验"), "。"));
+  return s;
+}
+
+function renderRules(d) {          // 有买卖信号时，原来的结论改成一段明细
+  const v = d.verdict;
+  const items = [v.pending, ...(v.standing || []), ...(v.notes || []), ...(v.watch || []).map((w) => "观察：" + w)].filter(Boolean);
+  if (!items.length) return null;
+  return el("div", { class: "rules" }, el("h2", {}, "规则明细"), el("ul", { class: "points" }, items.map((x) => el("li", {}, x))));
 }
 
 function renderVerdict(d) {
@@ -298,14 +339,22 @@ function renderEntry(d) {
   const e = d.entry_plan;
   if (!e) return null;
   const frag = [];
-  if (e.second_half) {
-    const r = el("div", { class: "row" }, rowHead("建仓第二半", `第一半已于 ${e.first_half.triggered_on} 触发`));
-    const ul = el("ul", { class: "points" });
-    for (const s of e.second_half) ul.append(el("li", { class: s.due ? "act" : "" }, `${s.date}：买入计划总额的 ${pct(s.weight, 1)}${s.due ? "（已到期）" : ""}`));
-    r.append(ul);
+  const f = e.first_half;
+  const plan2 = (e.second_half || []).map((s, i) => el("li", { class: s.due && !s.bought && f.bought_on ? "act" : "" },
+    `第 ${i + 1} 次 ${s.date}：计划总额的 ${pct(s.weight, 1)}${s.bought ? "（已买）" : s.due && f.bought_on ? "（已到期）" : ""}`));
+  if (f.bought_on) {
+    return [el("div", { class: "row" }, rowHead("建仓第二半", `第一半已于 ${f.bought_on} 买入`), el("ul", { class: "points" }, plan2))];
+  }
+  if (f.triggered_on) {
+    const r = el("div", { class: "row" }, rowHead("建仓第一半", `${f.triggered_on} 已触发，还没有记录买入`));
+    r.append(el("p", {}, `触发只发生一次，之后得分回落也不取消。买计划总额的 ${pct(f.weight, 0)}；买完告诉 Claude 成交日期，这里会切到第二半。`));
+    if (plan2.length) r.append(el("p", { class: "small" }, "第二半按触发日预排，买入后改按实际买入日算："), el("ul", { class: "points" }, plan2));
+    const got = f.auto_score ?? f.data_score;
+    const tb = el("table", { class: "dims" });
+    for (const dm of f.dims) tb.append(el("tr", {}, el("td", {}, dm.name), el("td", {}, status(dm.ok)), el("td", {}, dm.now || "")));
+    r.append(el("details", {}, el("summary", {}, `抄底框架现在的读数（程序算出 ${got} 分）`), tb));
     return [r];
   }
-  const f = e.first_half;
   // 得分
   // auto_score：程序算出的得分（价格、恐慌、信用、宏观 + 政策）；旧数据文件没有这个字段时退回 data_score
   const got = f.auto_score ?? f.data_score;
@@ -708,16 +757,21 @@ function drawCharts() {
 
 async function main() {
   const content = document.getElementById("content");
-  let d;
+  let d, sig = null;
   try {
-    d = await load();
+    const both = await Promise.allSettled([load(SOURCES), load(SIGNAL_SOURCES)]);
+    if (both[0].status === "rejected") throw both[0].reason;
+    d = both[0].value;
+    if (both[1].status === "fulfilled" && both[1].value.brief) sig = both[1].value;
   } catch (e) {
     document.getElementById("mast-meta").textContent = "";
     document.getElementById("banners").append(el("p", { class: "banner err" }, `没拿到数据（${e.message}）。检查网络后刷新页面。`));
     return;
   }
   renderMast(d);
-  content.append(renderVerdict(d));
+  content.append(sig ? renderSignal(sig, d) : renderVerdict(d));
+  const rules = sig ? renderRules(d) : null;
+  if (rules) content.append(rules);
   const iss = renderIssues(d);
   if (iss) content.append(iss);
   const trig = el("section", {}, el("h2", {}, "离触发还有多远"));

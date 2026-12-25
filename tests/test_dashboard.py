@@ -71,6 +71,8 @@ def _fetcher(calls=None):
 def _root(tmp_path: Path, latest=None, fc=None, ips_edit=None) -> Path:
     (tmp_path / "config").mkdir(parents=True)
     cfg = yaml.safe_load((ROOT / "config/ips.yaml").read_text(encoding="utf-8"))
+    cfg["entry_plan"]["first_half"].update(triggered_on=None, bought_on=None)     # 测试从“还没触发”开始，不受真实进度影响
+    cfg["entry_plan"]["second_half"]["bought"] = []
     if ips_edit:
         ips_edit(cfg)
     (tmp_path / "config/ips.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
@@ -159,14 +161,31 @@ def test_missing_framework_data_means_review_not_no_trigger(tmp_path):
     assert out["verdict"]["status"] == "pending" and "缺失的数据维度" in out["verdict"]["pending"]
 
 
-def test_second_half_schedule_after_first_half_triggered(tmp_path):
+def test_triggered_first_half_stays_an_action_until_bought(tmp_path):
     def edit(cfg):
-        cfg["entry_plan"]["first_half"]["triggered_on"] = "2026-12-21"
-    out = _build(_root(tmp_path, ips_edit=edit), now=dt.datetime(2027, 1, 21, 1, 0, tzinfo=UTC))
+        cfg["entry_plan"]["first_half"]["triggered_on"] = "2026-12-22"
+    out = _build(_root(tmp_path, ips_edit=edit))                          # 得分只有 2 分：触发过就不取消
+    fh = out["entry_plan"]["first_half"]
+    assert fh["triggered_on"] == "2026-12-22" and fh["bought_on"] is None and fh["auto_score"] == 2 and fh["dims"]
+    assert [s["date"] for s in out["entry_plan"]["second_half"]] == ["2027-01-22", "2027-02-22", "2027-03-22"]
+    v = out["verdict"]
+    assert v["status"] == "act" and "还没有记录买入" in v["actions"][0] and len(v["actions"]) == 1
+
+
+def test_second_half_schedule_follows_the_actual_purchase(tmp_path):
+    def edit(cfg):
+        cfg["entry_plan"]["first_half"].update(triggered_on="2026-12-15", bought_on="2026-12-21")
+    out = _build(_root(tmp_path / "a", ips_edit=edit), now=dt.datetime(2027, 1, 25, 1, 0, tzinfo=UTC))
     sched = out["entry_plan"]["second_half"]
-    assert [s["date"] for s in sched] == ["2027-01-21", "2027-02-22", "2027-03-22"]   # 周日顺延到周一
+    assert [s["date"] for s in sched] == ["2027-01-21", "2027-02-22", "2027-03-22"]   # 从买入日算起；周日顺延到周一
     assert [s["due"] for s in sched] == [True, False, False]
-    assert out["verdict"]["status"] == "act" and "建仓第二半" in out["verdict"]["actions"][0]
+    assert out["verdict"]["status"] == "act" and "建仓第二半第 1 次" in out["verdict"]["actions"][0]   # 过了当天也一直提醒
+
+    def done(cfg):
+        edit(cfg)
+        cfg["entry_plan"]["second_half"]["bought"] = ["2027-01-21"]
+    out = _build(_root(tmp_path / "b", ips_edit=done), now=dt.datetime(2027, 1, 25, 1, 0, tzinfo=UTC))
+    assert out["entry_plan"]["second_half"][0]["bought"] and not out["verdict"]["actions"]
 
 
 def _with_policy(lt, met: bool, prob: float):
