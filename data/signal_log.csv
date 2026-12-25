@@ -1,0 +1,2 @@
+data_date,run_at_utc,signal,items,trend_on,macro_on,protect,credit_gap,vix,QQQ,QQQM,VOO,events
+2026-12-24,2026-12-25T05:06:29Z,buy,entry_1,True,False,False,0.574,15.68,680.84,280.38,680.68,
