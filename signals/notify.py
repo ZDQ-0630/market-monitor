@@ -70,8 +70,8 @@ def compose(s: dict, reasons: list[dict], weekly: bool, owner: str) -> tuple[str
         lines.append("- **接下来看**：" + "；".join(b["watch"]))
     if weekly and s["forecast"].get("updown"):
         lines += ["", "**涨跌概率**（和这天收盘比；括号里是平时；大跌、大涨指超过期限后面写的幅度）", "", *updown_table(s["forecast"])[:-1]]
-    if any(x["key"].startswith("entry_") for x in s["items"]):
-        lines += ["", "买完告诉 Claude 成交日期，信号才会切到下一步。"]
+    if s["sell"].get("due") or any(x["key"].startswith(("entry_", "core_back")) for x in s["items"]):
+        lines += ["", "成交以后告诉 Claude 日期，信号才会切到下一步。"]
     lines += ["", f"[决策卡]({PAGE})｜{s['disclaimer']}"]
     return title, "\n".join(lines)
 

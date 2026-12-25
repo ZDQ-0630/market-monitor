@@ -311,7 +311,7 @@ function renderSignal(sig, d) {
   const since = sig.signal === "buy" ? `${short(sig.since)} 触发${sig.moved_since_trigger === null ? "" : `，到现在 QQQ ${pct(sig.moved_since_trigger, 1, true)}`}。` : `这个信号从数据日 ${short(sig.since)} 开始。`;
   s.append(el("p", { class: "small" }, since,
     sig.data_date !== d.data_date ? `信号停在美东 ${sig.data_date}，比下面的数据旧。` : "",
-    " 没有“清仓”信号，原因见 ", el("a", { href: "https://github.com/ZDQ-0630/market-monitor/blob/main/signals/research/README.md" }, "历史检验"), "。"));
+    " 规则最多卖一半，不清仓，依据见 ", el("a", { href: "https://github.com/ZDQ-0630/market-monitor/blob/main/signals/research/README.md" }, "历史检验"), "。"));
   return s;
 }
 
@@ -457,7 +457,7 @@ function renderLadder(d) {
 function renderKeys(d, sig) {
   const k = d.two_key;
   const r = el("div", { class: "row" }, rowHead("降风险：两把钥匙", k.active ? "已触发" : (k.trend.on && k.macro_on ? "两把都转动" : "未触发")));
-  r.append(el("p", { class: "small" }, "两把同时转动才触发：新增资金全部买 VOO、卫星仓停止加仓；核心仓不卖。"));
+  r.append(el("p", { class: "small" }, "两把同时转动才触发：卖掉一半核心仓换成短期美债，新增资金全部买 VOO，卫星仓停止加仓。趋势钥匙解除后买回。"));
   const t = k.trend;
   r.append(el("div", { class: "subhead" }, "趋势钥匙：", t.on ? "已转动" : t.on === false ? "未转动" : "数据不足"));
   r.append(el("p", {}, `${t.ticker} ${t.month ? t.month.replace("-", " 年 ") + " 月" : ""}月末收盘${t.on ? "低于" : "高于"} ${t.ma_months} 个月均线（约 ${num(t.ma, 2)}）；现价 ${num(t.close, 2)}，比均线${t.close_vs_ma < 0 ? "低" : "高"} ${pct(Math.abs(t.close_vs_ma), 1)}。${t.on ? "下个月末收盘重新站上均线才解除。" : ""}`));

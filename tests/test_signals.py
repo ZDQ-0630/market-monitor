@@ -106,11 +106,36 @@ def test_hold_after_buying_and_second_half_due_one_session_early():
     assert [x["key"] for x in out["items"]] == ["entry_2_2"] and "计划总额的 16.7%" in out["brief"]["do"]
 
 
-def test_protect_overrides_buy_and_sends_new_money_to_voo():
-    out, _ = _eval(_dash(active=True, macro_on=True, credit=1.2))
-    assert out["signal"] == "protect" and "全部买 VOO" in out["brief"]["do"] and "核心仓不卖" in out["brief"]["sell"]
-    out, _ = _eval(_dash(active=True, macro_on=True, credit=1.2, first=BOUGHT))
-    assert "只买 VOO" in out["brief"]["do"] and "两把都转动" in out["brief"]["history"]
+def _keys(d, **k):
+    d["two_key"].update(k)
+    return d
+
+
+def test_protect_sells_half_then_waits_then_buys_back():
+    on = {"active": True, "macro_on": True, "credit": 1.2}
+    out, _ = _eval(_dash(**on))                                         # 还没建仓：没有东西可卖，第一半全部买 VOO
+    assert out["signal"] == "protect" and not out["sell"]["due"] and "全部买 VOO" in out["brief"]["do"]
+    assert "还没有核心仓可卖" in out["brief"]["sell"] and "卖掉一半" not in out["brief"]["do"]
+
+    out, row = _eval(_dash(first=BOUGHT, **on), log=[_row(signal="hold", items="")])
+    assert out["headline"] == "防守：卖掉一半核心仓，换成短期美债" and "QQQM、VOO 各卖一半" in out["brief"]["do"] and "新钱只买 VOO" in out["brief"]["do"]
+    r = out["alert"]["reasons"]
+    assert r[0]["title"] == "信号变了：持有 → 防守，卖掉一半核心仓" and "触发 20 次" in r[0]["history"] and "-74% 降到 -50%" in r[0]["history"]
+    title, body = N.compose(out, r, False, "o")
+    assert title.startswith("🔴 信号变了") and "成交以后告诉 Claude 日期" in body
+
+    out, _ = _eval(_keys(_dash(first=BOUGHT, **on), sold_on="2026-12-23"))
+    assert out["headline"].startswith("防守中：已卖一半") and out["brief"]["do"] == "手上有新钱：只买 VOO。暂停买 QQQM 和卫星仓" and "12-23 已卖掉一半" in out["brief"]["sell"]
+
+    out, row = _eval(_keys(_dash(first=BOUGHT), sold_on="2026-11-10"))   # 钥匙解除，还没买回
+    assert out["signal"] == "buy" and [x["key"] for x in out["items"]] == ["core_back"] and "买回 11-10 卖掉的一半" in out["brief"]["do"]
+    out2, _ = _eval(_keys(_dash(end="2026-12-28", first=BOUGHT), sold_on="2026-11-10"), log=[row])
+    assert out2["items"][0]["since"] == "2026-12-24" and not out2["alert"]["notify"]      # 没买回之前一直是“买”，但不天天打扰
+
+
+def test_rule_text_matches_the_config():
+    tk = yaml.safe_load((ROOT / "config/ips.yaml").read_text(encoding="utf-8"))["two_key"]
+    assert tk["core_sell_fraction"] == 0.5 and "卖掉一半核心仓" in tk["action"] and "买回" in tk["resume"]
 
 
 # ---------------------------------------------------------------- 月末门槛

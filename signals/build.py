@@ -9,8 +9,8 @@
 信号只有三种，全部由 config/ips.yaml 里已有的规则推出，不新增交易规则：
 - buy      有一笔按规则该买、还没有记录买入
 - hold     没有到期要买的，也没有卖出信号；手上有新钱照常买
-- protect  两把钥匙同时转动：新钱只买 VOO，暂停纳指和卫星仓
-没有“清仓”信号：现行规则里核心仓不因择时卖出，历史检验也不支持改（见 signals/research/README.md）。
+- protect  两把钥匙同时转动：卖掉一半核心仓换成短期美债，新钱只买 VOO，暂停纳指和卫星仓；趋势钥匙解除后买回
+没有“清仓”信号：规则只卖一半（2026-12-25 用户确认），依据见 signals/research/README.md。
 """
 from __future__ import annotations
 
@@ -161,18 +161,26 @@ def sell_section(dash: dict, book: dict) -> dict:
     k = dash["two_key"]
     c = k["credit"]
     active, trend_on, macro_on = bool(k["active"]), k["trend"].get("on"), bool(k["macro_on"])
-    m, acc = book["sell"]["main"], book["sell"]["main"]["accumulate_10y"]["start_1y"]
+    m = book["sell"]["main"]
     gap = None if c.get("value") is None else round(c["threshold"] - c["value"], 2)
-    if active:
-        text = "防守：两把钥匙同时转动。按你的规则，新钱只买 VOO，暂停纳指和卫星仓，核心仓不卖"
+    sold = k.get("sold_on")
+    fh = (dash.get("entry_plan") or {}).get("first_half")
+    due = active and not sold and not (fh and not fh.get("bought_on"))                  # 还没建仓就没有东西可卖
+    back = "等 QQQ 月末收盘回到 10 个月均线上方再买回"
+    if due:
+        text = f"卖掉一半核心仓（QQQM、VOO 各卖一半），换成短期美债；{back}"
+    elif active:
+        text = f"{md(sold)} 已卖掉一半核心仓，{back}" if sold else "两把钥匙同时转动，但还没有核心仓可卖"
     else:
         a = "趋势已转动" if trend_on else "趋势没有转动"
         b = ("信用或就业已转动" if macro_on else f"信用还差 {gap:.2f} 个百分点" if gap is not None else "信用数据缺失")
-        text = f"没有卖出信号。防守要两把钥匙同时转动：{a}，{b}"
+        text = f"没有卖出信号。两把钥匙同时转动时才卖一半核心仓：{a}，{b}"
+    p = m["perf"]["1987-2026"]
     return {"active": active, "trend_on": trend_on, "macro_on": macro_on, "credit_gap_to_go": gap, "text": text,
-            "evidence": (f"1987 年以来两把钥匙同时转动 {m['n']} 次，当时卖掉一半核心仓只有 {m['right']} 次更好。"
-                         f"边投边攒的 10 年里，2005 年以前开始的有 {pct(acc['win_start_before_2005'])} 更好（靠 2000–03 年那一次），"
-                         f"2005 年以后开始的是 {pct(acc['win_start_2005'])}")}
+            "due": due, "sold_on": sold,
+            "evidence": (f"1987 年以来触发 {m['n']} 次，事后看只有 {m['right']} 次该卖。卖一半换来的是最大回撤从 "
+                         f"{pct(p['hold']['max_drawdown'])} 降到 {pct(p['sell_half']['max_drawdown'])}，全期年化差不多"
+                         f"（{pct(p['hold']['cagr'], 1)} 和 {pct(p['sell_half']['cagr'], 1)}）；好处主要来自 2000–03 年那种长熊")}
 
 
 # ---------------------------------------------------------------- 预测
@@ -307,6 +315,14 @@ def evaluate(dash: dict, latest: dict, cfg: dict, ev_cfg: dict, book: dict, log:
     prev = past[-1] if past else None
     items = buy_items(dash, latest, cfg, data_date, log)
     sell = sell_section(dash, book)
+    if sell["sold_on"] and not sell["active"]:                                           # 防守解除，卖掉的一半还没买回
+        since = iso
+        for r in reversed(past):
+            if "core_back" not in (r.get("items") or "").split(";"):
+                break
+            since = r["data_date"]
+        items.append({"key": "core_back", "since": since, "title": "核心仓", "status": "趋势钥匙已解除，该买回卖掉的一半",
+                      "size": f"回 {md(sell['sold_on'])} 卖掉的一半（用短期美债换回，恢复 65/35）"})
     fc = forecast_section(dash, book, sell)
     gate = month_gate(dash, data_date, sell["trend_on"])
     code = "protect" if sell["active"] else "buy" if items else "hold"
@@ -316,17 +332,20 @@ def evaluate(dash: dict, latest: dict, cfg: dict, ev_cfg: dict, book: dict, log:
 
     # 一句话结论和“怎么做”
     if code == "protect":
-        headline = "防守：两把钥匙同时转动，新钱只买 VOO"
+        headline = ("防守：卖掉一半核心仓，换成短期美债" if sell["due"] else "防守中：已卖一半核心仓，等买回" if sell["sold_on"]
+                    else "防守：两把钥匙同时转动，新钱只买 VOO")
     elif len(items) == 1:
         headline = f"买：{items[0]['title']}，{items[0]['status']}"
     elif items:
         headline = f"买：有 {len(items)} 笔按规则该买、还没有记录买入"
     else:
         headline = "持有：没有到期要买的，也没有卖出信号"
-    if items:
-        do = "按你的规则：" + "；".join(f"{x['title']}买{x['size']}" for x in items) + voo_only + f"。用限价单，{open_txt}"
+    todo = ["卖掉一半核心仓（QQQM、VOO 各卖一半），换成短期美债"] if sell["due"] else []
+    todo += [f"{x['title']}买{x['size']}" for x in items]
+    if todo:
+        do = "按你的规则：" + "；".join(todo) + (voo_only if items else "；新钱只买 VOO，暂停 QQQM 和卫星仓") + f"。用限价单，{open_txt}"
     elif code == "protect":
-        do = "手上有新钱：只买 VOO。暂停买 QQQM 和卫星仓，核心仓不卖"
+        do = "手上有新钱：只买 VOO。暂停买 QQQM 和卫星仓"
     else:
         do = "手上有新钱就照常按 65/35 买，不用等更低的价格；没有新钱就什么都不做"
 
@@ -371,7 +390,7 @@ def evaluate(dash: dict, latest: dict, cfg: dict, ev_cfg: dict, book: dict, log:
     # 要不要提醒
     reasons = []
     if prev and prev["signal"] != code:
-        reasons.append({"code": "signal_change", "title": f"信号变了：{LABEL[prev['signal']]} → {LABEL[code]}", "history": sell["evidence"] if code == "protect" else None})
+        reasons.append({"code": "signal_change", "title": f"信号变了：{LABEL[prev['signal']]} → {LABEL[code]}" + ("，卖掉一半核心仓" if sell["due"] else ""), "history": sell["evidence"] if code == "protect" else None})
     elif prev:
         old = set(filter(None, (prev.get("items") or "").split(";")))
         fresh = [x for x in items if x["key"] not in old]
@@ -447,7 +466,7 @@ def to_markdown(s: dict) -> str:
         lines += ["", "## 这个数据日的大事", *[f"- {r['title']}" + (f"。{r['history']}" if r.get("history") else "") for r in s["alert"]["reasons"]]]
     if s["forecast"].get("updown"):
         lines += ["", f"## 涨跌概率（截至 {s['forecast']['updown_date']}，括号里是平时）", "", *updown_table(s["forecast"])[:-1]]
-    lines += ["", "## 为什么没有“清仓”信号", f"{s['sell']['evidence']}。详见 `signals/research/README.md`。", "", f"> {s['disclaimer']}。"]
+    lines += ["", "## 为什么只卖一半、不清仓", f"{s['sell']['evidence']}。详见 `signals/research/README.md`。", "", f"> {s['disclaimer']}。"]
     return "\n".join(lines) + "\n"
 
 

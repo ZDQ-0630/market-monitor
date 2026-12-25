@@ -237,6 +237,7 @@ def two_key_section(cfg: dict, latest: dict) -> dict:
     return {
         "active": bool(state.get("two_key_active")),
         "action": tk["action"], "resume": tk["resume"],
+        "sell_fraction": tk.get("core_sell_fraction"), "sold_on": str(tk["sold_on"]) if tk.get("sold_on") else None,
         "trend": {"ticker": tk["trend_ticker"], "on": p.get("trend_below_ma_month_end"),
                   "month": p.get("last_month_end"), "ma_months": tk["ma_months"],
                   "ma": _num(ma, 2), "close": _num(close, 2), "close_vs_ma": _num(vs)},
