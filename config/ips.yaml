@@ -2,7 +2,7 @@
 # 所有阈值都是"待回测的初始参数"，不是已验证的结论。规则每年最多改一次，改动写进 CHANGELOG。
 
 universe:
-  core: [QQQM, VOO]               # 核心仓：只受抄底阶梯影响，不因择时卖出
+  core: [QQQM, VOO]               # 核心仓：两把钥匙同时转动时卖掉一半，其他情况不因择时卖出
   satellite: []                   # 卫星仓当前持仓（买入后在此添加代码，纳入监控）
   reference: [QQQ, SPY, SOXX, SMH, IGV, DRAM, VUG, SCHG]   # 观察名单：只看数据和黄色报警，不触发买入
 
