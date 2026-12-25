@@ -22,7 +22,7 @@ import pandas as pd
 import yaml
 
 from forecast import calendar as cal
-from forecast.score import NAMES, main_model
+from forecast.score import NAMES, scored_model, shown_model
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = "docs/dashboard.json"
@@ -35,10 +35,10 @@ PROXY = {"QQQM": "QQQ", "VOO": "SPY"}   # 预测引擎用跟踪同一指数、�
 # 历史回放 v1 的结论（forecast/research/README.md），页面上作为可信度标签
 CREDIBILITY = [
     {"key": "vol", "name": "波动", "grade": "good", "text": "可信：三个年代都好于 EWMA 基准，2010 年后 20 日目标好 27%"},
-    {"key": "range", "name": "收益区间", "grade": "fair", "text": "略好于历史分位数（2%–6%），80% 区间的实际覆盖率 77%–90%"},
+    {"key": "range", "name": "收益区间", "grade": "fair", "text": "略好于历史分位数（2%–8%），80% 区间的实际覆盖率 75%–87%"},
     {"key": "drawdown", "name": "回撤概率", "grade": "weak", "text": "2010 年前好于平时频率；2010 年后两项 10% 回撤目标反而更差"},
-    {"key": "tail", "name": "大跌、大涨", "grade": "good", "text": "1 周和 1 个月可信：两个市场、两个年代共 16 格，全部好于平时频率（最多好 13%）"},
-    {"key": "direction", "name": "涨跌方向", "grade": "none", "text": "10 种算法都没能稳定好过平时频率，所以上涨概率总在平时水平附近"},
+    {"key": "tail", "name": "大跌、大涨", "grade": "good", "text": "1 周可信：16 项检验全部好于平时频率；1 个月大体可信：14 项里 13 项更好"},
+    {"key": "direction", "name": "涨跌方向", "grade": "none", "text": "11 种算法没有一种能稳定地明显更准，所以上涨概率总在平时水平附近"},
 ]
 # 涨跌概率表：期限名称、交易日数、跌超或涨超的门槛
 UPDOWN = [("1 周", 5, 0.03), ("1 个月", 20, 0.05), ("3 个月", 65, 0.10), ("1 年", 250, 0.20)]
@@ -255,14 +255,15 @@ def _ann(v):
 
 
 def updown_rows(w: dict) -> list[dict]:
-    """涨跌概率：p 用和收益区间同源的 fhs（1 年期只有历史频率），base 是历史频率。"""
+    """涨跌概率：base 是历史频率；p 在 1 周、1 个月用和收益区间同源的 fhs_c，3 个月和 1 年就是历史频率。"""
     rows = []
     for label, h, x in UPDOWN:
         k = round(x * 100)
-        cells = {name: w.get(tid) or {} for name, tid in (("up", f"up_{h}d"), ("dn", f"dn{k}_{h}d"), ("gain", f"gain{k}_{h}d"))}
+        tids = {"up": f"up_{h}d", "dn": f"dn{k}_{h}d", "gain": f"gain{k}_{h}d"}
+        cells = {n: w.get(t) or {} for n, t in tids.items()}
         if all(c.get("uncond") is not None for c in cells.values()):
             rows.append({"label": label, "h": h, "x": x,
-                         **{n: {"p": _num(c.get("fhs", c["uncond"])), "base": _num(c["uncond"])} for n, c in cells.items()}})
+                         **{n: {"p": _num(c.get(shown_model(tids[n]), c["uncond"])), "base": _num(c["uncond"])} for n, c in cells.items()}})
     return rows
 
 
@@ -276,7 +277,8 @@ def engine_section(fc: dict, ladder: list[dict]) -> dict:
                "vol_1d": _ann((d.get("vol_1d_ann_pct") or {}).get("combo")),
                "vol_20d": _ann((w.get("vol_20d_ann_pct") or {}).get("combo"))}
         for tid in ("q_20d", "q_65d"):
-            q = ((w.get(f"{tid}_pct") or {}).get("fhs")) or {}
+            x = w.get(f"{tid}_pct") or {}
+            q = x.get("fhs_c") or x.get("fhs") or {}
             rec[tid] = {k: _num(q.get(k), 2) for k in ("q10", "q50", "q90")} if q else None
         for tid in ("dd5_20d", "dd10_20d", "dd10_65d"):
             x = w.get(tid) or {}
@@ -312,7 +314,7 @@ def engine_section(fc: dict, ladder: list[dict]) -> dict:
                             "target": None, "note": f"要再跌 {x:.1%}，没有对应的已登记预测目标（最深是 10%）"})
     board = []
     for tid, rec in (fc.get("scoreboard") or {}).items():
-        mm = (rec.get("models") or {}).get(main_model(tid)) or {}
+        mm = (rec.get("models") or {}).get(scored_model(tid)) or {}
         skill = next((v for k, v in mm.items() if k.startswith("skill_vs_")), None)
         board.append({"target": tid, "name": NAMES.get(tid, tid), "n": rec.get("independent_dates", 0),
                       "need": rec.get("min_independent_dates"), "ready": bool(rec.get("ready")),
@@ -513,7 +515,7 @@ def build(root: Path = ROOT, fetcher=None, now: dt.datetime | None = None, force
         "data_issues": (latest.get("data_issues") or []) + issues,
         "links": {"repo": "https://github.com/ZDQ-0630/market-monitor",
                   "rules": "https://github.com/ZDQ-0630/market-monitor/blob/main/config/ips.yaml",
-                  "forecast_spec": "https://github.com/ZDQ-0630/market-monitor/blob/main/forecast/forecast_spec_v1_1.yaml",
+                  "forecast_spec": "https://github.com/ZDQ-0630/market-monitor/blob/main/forecast/forecast_spec_v1_2.yaml",
                   "replay": "https://github.com/ZDQ-0630/market-monitor/blob/main/forecast/research/README.md"},
     }
     out = _clean(out)

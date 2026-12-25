@@ -26,7 +26,7 @@ from . import models as M
 from . import score as S
 
 ROOT = FsPath(__file__).resolve().parents[1]
-SPEC = "forecast/forecast_spec_v1_1.yaml"
+SPEC = "forecast/forecast_spec_v1_2.yaml"
 LEDGER = "data/forecast_ledger.csv"
 OUTCOMES = "data/forecast_outcomes.csv"
 LATEST_JSON = "reports/forecast_latest.json"
@@ -164,7 +164,7 @@ def run(root: FsPath = ROOT, fetcher=None, now: dt.datetime | None = None) -> di
             if cal.is_week_end_session(t) and (tk, cal.friday_of(t)) not in weekly_done:
                 due.append("weekly")
             on_time = now < cal.issue_deadline(t)
-            if on_time and "weekly" not in due and (ds, tk, "up_20d") in issued and (ds, tk, "up_20d", "fhs") not in issued_m:
+            if on_time and "weekly" not in due and (ds, tk, "up_20d") in issued and (ds, tk, "up_20d", "fhs_c") not in issued_m:
                 due.append("weekly")                          # 这一周是旧版本发的：截止前补上新版本增加的目标
             if due and not on_time:
                 late.append(f"{tk} {ds}（{'、'.join('日度' if d == 'daily' else '周度' for d in due)}）")
@@ -312,11 +312,16 @@ def _p(rec: dict | None) -> str:
     return f"{rec['cond_base_rate'] * 100:.0f}%（平时 {rec['uncond'] * 100:.0f}%）"
 
 
-def _pe(rec: dict | None) -> str:
-    """期末概率：有 fhs 用 fhs，没有用历史频率。"""
+def _pe(r: dict, tid: str) -> str:
+    rec = r.get(tid)
     if not rec or rec.get("uncond") is None:
         return "—"
-    return f"{rec.get('fhs', rec['uncond']) * 100:.0f}%（平时 {rec['uncond'] * 100:.0f}%）"
+    return f"{rec.get(S.shown_model(tid), rec['uncond']) * 100:.0f}%（平时 {rec['uncond'] * 100:.0f}%）"
+
+
+def _q(rec: dict, key: str) -> dict | None:
+    x = rec.get(key) or {}
+    return x.get("fhs_c") or x.get("fhs")
 
 
 def _range(q: dict | None) -> str:
@@ -348,30 +353,30 @@ def render_md(j: dict) -> str:
         L += [f"## 涨跌概率（{wd} 发布）", "", "和发布日收盘比，5 / 20 / 65 / 250 个交易日后收盘更高的概率；后两列是 20 个交易日后。", "",
               "| 标的 | 1 周涨 | 1 个月涨 | 3 个月涨 | 1 年涨 | 1 个月跌超 5% | 1 个月涨超 5% |", "|---|---|---|---|---|---|---|"]
         for tk, r in weekly.items():
-            L.append(f"| {tk} | " + " | ".join(_pe(r.get(t)) for t in ("up_5d", "up_20d", "up_65d", "up_250d", "dn5_20d", "gain5_20d")) + " |")
+            L.append(f"| {tk} | " + " | ".join(_pe(r, t) for t in ("up_5d", "up_20d", "up_65d", "up_250d", "dn5_20d", "gain5_20d")) + " |")
         L += ["", f"## 每周发布（{wd}）：未来 20 个交易日", "",
               "| 标的 | 波动（年化） | 收益 80% 区间 | 中位数 | 期间曾跌 5% | 期间曾跌 10% |",
               "|---|---|---|---|---|---|"]
         for tk, r in weekly.items():
-            q = (r.get("q_20d_pct") or {}).get("fhs")
+            q = _q(r, "q_20d_pct")
             L.append(f"| {tk} | {_f((r.get('vol_20d_ann_pct') or {}).get('combo'), '{:.0f}%')} | {_range(q)} | "
                      f"{_f((q or {}).get('q50'), '{:+.1f}%')} | {_p(r.get('dd5_20d'))} | {_p(r.get('dd10_20d'))} |")
         L += ["", "## 未来 65 个交易日（约一个季度）", "", "| 标的 | 收益 80% 区间 | 中位数 | 期间曾跌 10% |", "|---|---|---|---|"]
         for tk, r in weekly.items():
-            q = (r.get("q_65d_pct") or {}).get("fhs")
+            q = _q(r, "q_65d_pct")
             L.append(f"| {tk} | {_range(q)} | {_f((q or {}).get('q50'), '{:+.1f}%')} | {_p(r.get('dd10_65d'))} |")
         L += ["", "口径：区间用过滤历史模拟；概率是“当前预测波动所在档位”的历史频率，括号里是不分档的历史频率。"
               "布朗运动首达模型的数值在 `forecast_latest.json` 里。", ""]
     L += ["## 这些数字可以信多少（历史回放 v1，1950–2026，详见 `forecast/research/README.md`）", "",
           "- 波动：可信。组合模型在三个年代都好于 EWMA 基准，2010 年后 20 日目标好 27%。",
-          "- 收益区间：略好于历史分位数（2%–6%），80% 区间的实际覆盖率 77%–90%。",
+          "- 收益区间：略好于历史分位数（2%–8%），80% 区间的实际覆盖率 75%–87%。",
           "- 回撤概率：2010 年以前好于平时频率；2010 年后“10% 回撤”两项反而更差。只当参考。",
-          "- 大跌、大涨的概率（1 周、1 个月）：可信，两个市场、两个年代都好于平时频率。",
-          "- 涨跌方向：试过 10 种算法，没有一种稳定好过平时频率，所以上涨概率总在平时水平附近。", "",
+          "- 大跌、大涨的概率：1 周可信，1 个月大体可信；3 个月和 1 年直接给历史频率。",
+          "- 涨跌方向：试过 11 种算法，没有一种能稳定地明显更准，所以上涨概率总在平时水平附近。", "",
           "## 实时打分进度", "", "| 目标 | 已结算的独立日期 | 需要 | 组合/主模型相对基准 |", "|---|---|---|---|"]
     for tid, rec in (j.get("scoreboard") or {}).items():
         mm = rec.get("models") or {}
-        main = S.main_model(tid)
+        main = S.scored_model(tid)
         sk = next((v for k, v in (mm.get(main) or {}).items() if k.startswith("skill_vs_")), None)
         status = (f"{sk * 100:+.1f}%" if sk is not None else "—") if rec.get("ready") else "样本不足，暂不评价"
         L.append(f"| {S.NAMES[tid]} | {rec.get('independent_dates', 0)} | {rec.get('min_independent_dates')} | {status} |")

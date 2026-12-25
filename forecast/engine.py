@@ -110,7 +110,9 @@ def _quantiles_at_last(p: Prepared, h: int):
     if len(past) < M.MIN_PAST or np.isnan(fv[i]):
         return {}
     qz = np.quantile(z[past], M.TAUS)
-    return {"fhs": p.mu[t] * h + np.sqrt(fv[i]) * qz, "uncond": np.quantile(R[past], M.TAUS)}
+    zc = (R[past] - p.mu[t] * h) / np.sqrt(fv[past])                      # v1.2：均值用发布日的，不用当年的
+    return {"fhs": p.mu[t] * h + np.sqrt(fv[i]) * qz, "uncond": np.quantile(R[past], M.TAUS),
+            "fhs_c": p.mu[t] * h + np.sqrt(fv[i]) * np.quantile(zc, M.TAUS)}
 
 
 def _hit(R, x: float):
@@ -120,7 +122,7 @@ def _hit(R, x: float):
 
 
 def _end_probs_at_last(p: Prepared, h: int, x: float) -> dict:
-    """期末收益越过门槛的概率：uncond 是历史频率；fhs 和收益区间出自同一个分布（250 日不发布 fhs）。"""
+    """期末收益越过门槛的概率：uncond 是历史频率；fhs_c 和收益区间出自同一个分布（250 日不发布）。"""
     wk, t = p.wk, p.n - 1
     R = M.fwd_sum(p.rr, h)[wk]
     past = np.where((wk + h <= t) & ~np.isnan(R))[0]
@@ -129,11 +131,10 @@ def _end_probs_at_last(p: Prepared, h: int, x: float) -> dict:
     out = {"uncond": float(np.mean(_hit(R[past], x)))}
     if h in p.F:
         fv = p.F[h]["combo"][wk]
-        with np.errstate(invalid="ignore", divide="ignore"):
-            z = (R - p.mu[wk] * h) / np.sqrt(fv)
-        z = z[past][~np.isnan(z[past])]
+        z = (R[past] - p.mu[t] * h) / np.sqrt(fv[past])
+        z = z[~np.isnan(z)]
         if len(z) >= M.MIN_PAST and np.isfinite(fv[-1]):
-            out["fhs"] = float(np.mean(_hit(p.mu[t] * h + math.sqrt(fv[-1]) * z, x)))
+            out["fhs_c"] = float(np.mean(_hit(p.mu[t] * h + math.sqrt(fv[-1]) * z, x)))
     return out
 
 

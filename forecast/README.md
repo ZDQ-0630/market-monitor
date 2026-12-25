@@ -3,7 +3,7 @@
 这个目录和 `monitor/`（IPS 规则监控）完全分开。它不读取也不修改 `config/ips.yaml`，不产生任何交易信号。
 
 ## 文件
-- `forecast_spec_v1_1.yaml`：现行预注册规格 v1.1（2026-12-25，在 v1.0 上只加不改：涨跌概率、大跌和大涨概率）。`forecast_spec.yaml` 是 v1.0，保留不改。提交后都不改写，改动一律发布新版本。
+- `forecast_spec_v1_2.yaml`：现行预注册规格 v1.2（2026-12-25）。v1.1 在 v1.0 上加了涨跌概率和大跌、大涨概率；v1.2 修正了 v1.1 当天发现的偏差。旧版本 `forecast_spec.yaml`、`forecast_spec_v1_1.yaml` 保留不改。提交后都不改写，改动一律发布新版本。
 - `models.py`：模型（EWMA、HAR、隐含波动、组合、首达概率），参数写死。
 - `engine.py`：在最后一个交易日发布预测，给到期的预测算结果。计算与 `research/replay_v1.py` 逐项一致，`tests/test_forecast.py` 有对照测试。
 - `calendar.py`：纽交所交易日历（常规休市规则），用来判断截止时间和每周最后一个交易日。

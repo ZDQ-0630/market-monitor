@@ -23,6 +23,10 @@
 第二批：五个文献里有名的方向信号，看完第一批结果之后加的，所以门槛更严——四格都 > 0，并且两个标的 1995–2026 全期 t 都 ≥ 2。
 每个只放一个特征，用同一套带先验的逻辑回归：vrp（VIX² 减过去 22 日实际方差）、vixp（VIX 在过去 5 年里的分位）、
 tom（窗口里月末最后一天和月初前三天的占比）、winter（窗口里 11 月到 4 月的占比）、pres3（窗口里总统任期第三年的占比）。
+
+修订（同日，上线以后）：QQQ 自己的历史从 1999 年开始，fhs 给出的 3 个月上涨概率（76%）明显高于长历史的纳指（68%）。
+原因是早年的扩展均值太低，等于把漂移算了两遍。于是加 fhsc：标准化时一律用发布日的均值；再加两个实盘口径的样本
+（纳指从 1999-03 起、全市场从 1993-02 起，对应 QQQ 和 SPY 的起点）。上线规则第 2 条改为在实盘口径上判断。
 """
 from __future__ import annotations
 
@@ -110,6 +114,14 @@ def run(r: pd.Series, iv: pd.Series | None, extra: dict, vix: pd.Series) -> pd.D
                 row[f"base_{k}"] = ev[k][past].mean()
             s = math.sqrt(f[i])
             zp = z[pz]
+            zc = (R[pz] - mu[t] * h) / np.sqrt(f[pz])
+            row["fhsc_up"] = (zc > (0 - mu[t] * h) / s).mean()
+            row["fhsc_dn"] = (zc <= (math.log(1 - x) - mu[t] * h) / s).mean()
+            row["fhsc_bg"] = (zc >= (math.log(1 + x) - mu[t] * h) / s).mean()
+            row["R"] = R[i]
+            for k, v in (("fhs", zp), ("fhsc", zc)):
+                row[f"{k}_q10"], row[f"{k}_q50"], row[f"{k}_q90"] = mu[t] * h + s * np.quantile(v, M.TAUS)
+            row["base_q10"], row["base_q50"], row["base_q90"] = np.quantile(R[pz], M.TAUS)
             row["fhs_up"] = (zp > (0 - mu[t] * h) / s).mean()
             row["fhs_dn"] = (zp <= (math.log(1 - x) - mu[t] * h) / s).mean()
             row["fhs_bg"] = (zp >= (math.log(1 + x) - mu[t] * h) / s).mean()
@@ -151,15 +163,24 @@ def score(T: pd.DataFrame, name: str) -> list[dict]:
     for era, (a, b) in {"1950-1994": ("1950-01-01", "1994-12-31"), **ERAS, "1995-2026": ("1995-01-01", "2026-12-31")}.items():
         for h in H:
             d = T[(T.h == h) & (T.date >= a) & (T.date <= b)]
-            for ev, ms in (("up", ("fhs", "cond", "trend", "logit", "avg", *SECOND)), ("dn", ("fhs",)), ("bg", ("fhs",))):
+            for ev, ms in (("up", ("fhs", "fhsc", "cond", "trend", "logit", "avg", *SECOND)), ("dn", ("fhs", "fhsc")), ("bg", ("fhs", "fhsc"))):
                 for m in ms:
                     g = d.dropna(subset=[f"y_{ev}", f"{m}_{ev}"])
-                    if len(g) < 200:
+                    if len(g) < 250:
                         continue
                     y, p, q = (g[c].to_numpy() for c in (f"y_{ev}", f"{m}_{ev}", f"base_{ev}"))
                     l0, l1 = (q - y) ** 2, (p - y) ** 2
                     rows.append({"asset": name, "era": era, "h": h, "event": ev, "model": m, "n": len(g), "freq": y.mean(),
                                  "skill": 1 - l1.mean() / l0.mean(), "t": hac_t(l0 - l1, math.ceil(2 * h / 5))})
+            for m in ("fhs", "fhsc"):                                      # 收益区间：pinball 技巧分和 80% 区间的覆盖率
+                g = d.dropna(subset=["R", f"{m}_q10"])
+                if len(g) < 250:
+                    continue
+                L = {k: np.mean([(tau - (g.R < g[f"{k}_{q}"])) * (g.R - g[f"{k}_{q}"]) for q, tau in (("q10", .1), ("q50", .5), ("q90", .9))], axis=0)
+                     for k in (m, "base")}
+                rows.append({"asset": name, "era": era, "h": h, "event": "range", "model": m, "n": len(g),
+                             "freq": ((g.R >= g[f"{m}_q10"]) & (g.R <= g[f"{m}_q90"])).mean(),
+                             "skill": 1 - L[m].mean() / L["base"].mean(), "t": hac_t(L["base"] - L[m], math.ceil(2 * h / 5))})
     return rows
 
 
@@ -175,7 +196,9 @@ def main():
     mkt = np.log1p(fr["mkt"] if "mkt" in fr else fr.iloc[:, 0])
     vxn, vix = fred(raw, "VXNCLS").dropna(), fred(raw, "VIXCLS").dropna()
     extra = {"term": fred(raw, "T10Y3M").dropna(), "cred": baa - baa.rolling(252).mean()}
-    T = {"NDX": run(np.log(ndx).diff().dropna(), vxn.combine_first(vix), extra, vix), "US": run(mkt.dropna(), vix, {}, vix)}
+    rn, rm, iv = np.log(ndx).diff().dropna(), mkt.dropna(), vxn.combine_first(vix)
+    T = {"NDX": run(rn, iv, extra, vix), "US": run(rm, vix, {}, vix),
+         "NDX99": run(rn["1999-03-10":], iv, extra, vix), "US93": run(rm["1993-01-29":], vix, {}, vix)}
     S = pd.DataFrame(sum((score(t, k) for k, t in T.items()), []))
     if a.out:
         Path(a.out).mkdir(parents=True, exist_ok=True)
@@ -184,7 +207,7 @@ def main():
         S.round(4).to_csv(Path(a.out) / "scores.csv", index=False)
     pd.set_option("display.width", 200)
     print({k: (str(t.date.min())[:10], str(t.date.max())[:10], len(t)) for k, t in T.items()})
-    for ev in ("up", "dn", "bg"):
+    for ev in ("up", "dn", "bg", "range"):
         q = S[S.event == ev].assign(cell=lambda d: (d.skill * 100).map("{:+.1f}%".format) + " (" + d.t.map("{:+.1f}".format) + ")")
         print("\n", ev, "技巧分 (t)"); print(q.pivot_table(index=["h", "model"], columns=["asset", "era"], values="cell", aggfunc="first").to_string())
 

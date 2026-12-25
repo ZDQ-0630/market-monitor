@@ -189,13 +189,13 @@ def test_issue_weekly_on_friday_idempotent_and_resolve_later(tmp_path):
     out = R.run(root, fetcher=_fetcher(rets), now=now)
     led = _ledger(root)
     assert out["complete"] and out["data_date"] == "2026-12-11" and not out["late_not_issued"]
-    assert set(led["data_date"]) == {"2026-12-11"} and set(led["spec_version"].astype(str)) == {"1.1"}
+    assert set(led["data_date"]) == {"2026-12-11"} and set(led["spec_version"].astype(str)) == {"1.2"}
     assert set(led["target"]) == {"vol_1d", *E.WEEKLY_TARGETS}
     spy = led[led["ticker"] == "SPY"]
     assert set(spy[spy["target"] == "vol_1d"]["model"]) == {"ewma", "har", "implied", "combo"}
     assert set(led[(led["ticker"] == "XLE") & (led["target"] == "vol_1d")]["model"]) == {"ewma", "har", "combo"}
     assert set(spy[spy["target"] == "dd10_65d"]["model"]) == {"uncond", "cond_base_rate", "first_passage"}
-    assert len(spy[spy["target"] == "q_20d"]) == 6
+    assert len(spy[spy["target"] == "q_20d"]) == 9
     combo = spy[(spy["target"] == "vol_1d") & (spy["model"] == "combo")]["value"].iloc[0]
     parts = spy[(spy["target"] == "vol_1d") & spy["model"].isin(["ewma", "har", "implied"])]["value"]
     assert combo == pytest.approx(parts.mean(), rel=1e-9)
@@ -313,10 +313,10 @@ def test_end_probabilities_match_research_and_are_coherent():
         for ev, tg in (("up", f"up_{h}d"), ("dn", f"dn{x}_{h}d"), ("bg", f"gain{x}_{h}d")):
             assert live[(tg, "uncond")] == pytest.approx(want.loc[h, f"base_{ev}"], abs=1e-12), tg
             if h == 250:
-                assert (tg, "fhs") not in live
+                assert (tg, "fhs_c") not in live
             else:
-                assert live[(tg, "fhs")] == pytest.approx(want.loc[h, f"fhs_{ev}"], abs=1e-12), tg
-        m = "uncond" if h == 250 else "fhs"
+                assert live[(tg, "fhs_c")] == pytest.approx(want.loc[h, f"fhsc_{ev}"], abs=1e-12), tg
+        m = "uncond" if h == 250 else "fhs_c"
         assert live[(f"gain{x}_{h}d", m)] <= live[(f"up_{h}d", m)] <= 1 - live[(f"dn{x}_{h}d", m)]
 
 
@@ -326,7 +326,7 @@ def test_week_issued_by_the_old_version_is_topped_up_before_the_deadline(tmp_pat
     now = dt.datetime(2026, 12, 11, 22, 30, tzinfo=UTC)
     R.run(root, fetcher=_fetcher(rets), now=now)
     full = _ledger(root)
-    old = full[~full["target"].isin([*E.TAIL_TARGETS, "up_65d", "up_250d"]) & ~((full["target"].str.startswith("up_")) & (full["model"] == "fhs"))]
+    old = full[~full["target"].isin([*E.TAIL_TARGETS, "up_65d", "up_250d"]) & ~((full["target"].str.startswith("up_")) & (full["model"] == "fhs_c")) & ~(full["target"].str.startswith("q_") & (full["model"] == "fhs_c"))]
     old.to_csv(root / R.LEDGER, index=False)                             # 假装这一周是 v1.0 发的
     out = R.run(root, fetcher=_fetcher(rets), now=now + dt.timedelta(hours=5))
     key = ["target", "model", "field"]
@@ -342,3 +342,20 @@ def test_tail_outcomes():
     p, d = E.Path(r), r.index[0]
     assert E.outcome(p, d, "dn3_5d")[2] == 1.0 and E.outcome(p, d, "gain3_5d")[2] == 0.0
     assert E.outcome(p, d, "dn5_20d")[2] == 0.0 and E.outcome(p, d, "up_5d")[2] == 0.0      # 5 天跌 4.9%，不到 5%
+
+
+def test_early_crash_does_not_inflate_todays_odds():
+    """历史从大跌开始时（QQQ 从 1999 年起就是这样），fhs 把漂移算了两遍；fhs_c 贴近历史中位数。"""
+    r = _returns(3000, seed=12)
+    r = r - r.mean() + 0.0004
+    r.iloc[:500] -= 0.0025                                                # 开头两年一路跌
+    q = E._quantiles_at_last(E.Prepared(r.iloc[:int(M.weekly_positions(r.index)[-2]) + 1]), 65)
+    med = {m: v[1] for m, v in q.items()}
+    assert abs(med["fhs_c"] - med["uncond"]) < 0.01 and med["fhs"] - med["uncond"] > 0.015, med
+
+
+def test_three_month_odds_are_shown_as_history_but_still_scored():
+    from forecast.score import scored_model, shown_model
+    assert [shown_model(t) for t in ("up_5d", "dn5_20d", "up_65d", "gain10_65d", "up_250d", "q_65d", "dd10_65d")] == \
+        ["fhs_c", "fhs_c", "uncond", "uncond", "uncond", "fhs_c", "cond_base_rate"]
+    assert scored_model("up_65d") == "fhs_c"

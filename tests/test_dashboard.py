@@ -241,8 +241,8 @@ def test_engine_numbers_map_to_the_next_ladder_rung(tmp_path):
                          "dd5_20d": {"cond_base_rate": 0.41, "uncond": 0.27, "first_passage": 0.57},
                          "dd10_20d": {"cond_base_rate": 0.16, "uncond": 0.09},
                          "dd10_65d": {"cond_base_rate": 0.30, "uncond": 0.23},
-                         "up_5d": {"uncond": 0.57, "cond_base_rate": 0.55, "fhs": 0.56}, "dn3_5d": {"uncond": 0.13, "fhs": 0.16},
-                         "gain3_5d": {"uncond": 0.17, "fhs": 0.22}, "up_250d": {"uncond": 0.79},
+                         "up_5d": {"uncond": 0.57, "cond_base_rate": 0.55, "fhs": 0.60, "fhs_c": 0.56}, "dn3_5d": {"uncond": 0.13, "fhs_c": 0.16},
+                         "gain3_5d": {"uncond": 0.17, "fhs_c": 0.22}, "up_250d": {"uncond": 0.79},
                          "dn20_250d": {"uncond": 0.12}, "gain20_250d": {"uncond": 0.45}} for t in ("QQQ", "SPY")},
           "scoreboard": {"vol_1d": {"independent_dates": 3, "min_independent_dates": 250, "ready": False, "models": {}}}}
     out = _build(_root(tmp_path, fc=fc))

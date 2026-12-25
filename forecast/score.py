@@ -62,11 +62,16 @@ def _losses(tid: str, fc: pd.DataFrame, oc: pd.DataFrame) -> pd.DataFrame:
     return d[key + ["model", "loss", "log_loss", "p", "y"]]
 
 
-def main_model(tid: str) -> str:
-    """展示和评分时看哪个模型。"""
+def scored_model(tid: str) -> str:
+    """成绩单看哪个模型。"""
     if tid.startswith("vol_"):
         return "combo"
-    return "cond_base_rate" if tid.startswith("dd") else ("uncond" if tid.endswith("_250d") else "fhs")
+    return "cond_base_rate" if tid.startswith("dd") else ("uncond" if tid.endswith("_250d") else "fhs_c")
+
+
+def shown_model(tid: str) -> str:
+    """网页和消息显示哪个模型：涨跌概率在 3 个月以上直接用历史频率（检验里没有算法稳定好过它）。"""
+    return "uncond" if tid.startswith(("up_", "dn", "gain")) and tid.endswith("_65d") else scored_model(tid)
 
 
 def scoreboard(ledger: pd.DataFrame, outcomes: pd.DataFrame) -> dict:
