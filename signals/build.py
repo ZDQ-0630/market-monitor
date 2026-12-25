@@ -4,7 +4,7 @@
 
 输入：docs/dashboard.json（规则状态、引擎、QQQ 历史价格）、reports/latest.json、config/ips.yaml、config/events.yaml、
       signals/playbook.json（历史统计，由 signals/research/signal_study.py 生成）、data/snapshots.csv、data/signal_log.csv
-输出：docs/signal.json（网页和 Claude 定时任务读）、reports/signal_latest.md（人看）、data/signal_log.csv（每个数据日一行）
+输出：docs/signal.json（网页和 signals/notify.py 读）、reports/signal_latest.md（人看）、data/signal_log.csv（每个数据日一行）
 
 信号只有三种，全部由 config/ips.yaml 里已有的规则推出，不新增交易规则：
 - buy      有一笔按规则该买、还没有记录买入
@@ -33,7 +33,6 @@ HORIZON = 65                       # 判断题的期限：65 个交易日，约�
 NEAR_CREDIT = 0.10                 # 趋势钥匙已转动时，信用离阈值不到 0.10 个百分点就提前提醒
 SHOCK_GAP = 20                     # 同一种冲击 20 个交易日内只报第一次
 VIX_GAP = 60
-ALERT_AT = dt.time(9, 40)          # 大事提醒每天新加坡时间 09:43 读一次；那之后才到的数据，下一个数据日补报
 LOG_FIELDS = ["data_date", "run_at_utc", "signal", "items", "trend_on", "macro_on", "protect", "credit_gap",
               "vix", "QQQ", "QQQM", "VOO", "events"]
 LABEL = {"buy": "买", "hold": "持有", "protect": "防守"}
@@ -257,7 +256,7 @@ def releases(ev_cfg: dict, prev_date: dt.date | None, data_date: dt.date) -> tup
         t = ev_cfg["types"][code]
         for s in days:
             d = _d(s)
-            row = {"code": code, "name": t["name"], "date_et": s, "sgt": et_to_sgt(d, t["time_et"]).strftime("%Y-%m-%d %H:%M")}
+            row = {"code": code, "name": t["name"], "url": t["url"], "date_et": s, "sgt": et_to_sgt(d, t["time_et"]).strftime("%Y-%m-%d %H:%M")}
             if lo < d <= data_date:
                 done.append(row)
             elif data_date < d <= data_date + dt.timedelta(days=21):
@@ -311,6 +310,13 @@ def evaluate(dash: dict, latest: dict, cfg: dict, ev_cfg: dict, book: dict, log:
         if base and closes.get(iso):
             moved = round(closes[iso] / base[-1] - 1, 4)
 
+    # QQQ 当天和本周的涨跌（本周 = 和上周最后一个交易日比）
+    monday = (data_date - dt.timedelta(days=data_date.weekday())).isoformat()
+    seq = [(d, c) for d, c in sorted(closes.items()) if c is not None and d <= iso]
+    before = [c for d, c in seq if d < monday]
+    market = {"day": round(seq[-1][1] / seq[-2][1] - 1, 4) if len(seq) > 1 else None,
+              "week": round(seq[-1][1] / before[-1] - 1, 4) if before else None}
+
     # 接下来看什么
     done, nxt = releases(ev_cfg, _d(prev["data_date"]) if prev else None, data_date)
     watch = []
@@ -353,13 +359,7 @@ def evaluate(dash: dict, latest: dict, cfg: dict, ev_cfg: dict, book: dict, log:
             reasons.append({"code": "near_protect", "title": f"离防守只差 {left:.2f} 个百分点（信用钥匙）", "history": None})
     hits = shocks(dash, latest, snaps, data_date, book)
     reasons += hits
-    reasons += [{"code": f"release_{r['code']}", "title": f"{r['name']}已公布", "history": None, "needs_search": True} for r in done]
-
-    if prev and prev.get("events") and prev.get("run_at_utc"):
-        first_seen = dt.datetime.strptime(prev["run_at_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
-        cutoff = dt.datetime.combine(_d(prev["data_date"]) + dt.timedelta(days=1), ALERT_AT, tzinfo=SGT)
-        if first_seen > cutoff:
-            reasons.append({"code": "late", "title": f"补报 {md(prev['data_date'])}（当天数据来晚了）：{prev['events']}", "history": None})
+    reasons += [{"code": f"release_{r['code']}", "title": f"{r['name']}已公布", "history": None, "url": r["url"]} for r in done]
 
     lo_week = (data_date - dt.timedelta(days=6)).isoformat()
     week = [{"date": r["data_date"], "events": r["events"]} for r in past if r["data_date"] >= lo_week and r.get("events")]
@@ -385,7 +385,7 @@ def evaluate(dash: dict, latest: dict, cfg: dict, ev_cfg: dict, book: dict, log:
         "sessions_after": [add_sessions(data_date, k).isoformat() for k in range(1, 6)],
         "signal": code, "label": LABEL[code], "since": since, "headline": headline,
         "brief": {"do": do, "sell": sell["text"], "forecast": fc["text"], "history": hist, "watch": watch},
-        "moved_since_trigger": moved, "items": items, "sell": sell, "forecast": fc, "month_gate": gate,
+        "market": market, "moved_since_trigger": moved, "items": items, "sell": sell, "forecast": fc, "month_gate": gate,
         "alert": {"notify": bool(reasons), "reasons": reasons}, "week": week,
         "calendar": {"released": done, "next": nxt, "covers_until": str(ev_cfg.get("covers_until"))},
         "questions": questions, "data_issues": dash.get("data_issues") or [], "disclaimer": NOT_ADVICE,
@@ -397,7 +397,7 @@ def evaluate(dash: dict, latest: dict, cfg: dict, ev_cfg: dict, book: dict, log:
            "credit_gap": dash["two_key"]["credit"].get("value"), "vix": (latest.get("macro") or {}).get("vix"),
            "QQQ": px("QQQ") and round(px("QQQ"), 2), "QQQM": px("QQQM") and round(px("QQQM"), 2),
            "VOO": px("VOO") and round(px("VOO"), 2),
-           "events": "；".join(r["title"] for r in reasons if r["code"] != "late")}
+           "events": "；".join(r["title"] for r in reasons)}
     return out, row
 
 
@@ -416,7 +416,7 @@ def to_markdown(s: dict) -> str:
 
 def write_log(p: Path, row: dict) -> None:
     """每个数据日一行。同一数据日重跑且内容有变（例如刚记录了买入）时改写最后一行，旧版本在 git 历史里；
-    run_at_utc 保留第一次的时间，用来判断数据有没有赶上当天的提醒。"""
+    run_at_utc 保留第一次的时间，也就是这个数据日的数据什么时候到的。"""
     rows = _rows(p)
     row = {k: "" if row.get(k) is None else str(row[k]) for k in LOG_FIELDS}
     if rows and rows[-1]["data_date"] == row["data_date"]:

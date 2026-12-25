@@ -1,6 +1,6 @@
 # market-monitor：美股 ETF 状态监控（低频、规则驱动）
 
-**分工**：Python（GitHub Actions 免费运行）负责数字；Claude 定时任务负责解读和提醒。
+**分工**：Python（GitHub Actions 免费运行）负责数字、信号和提醒；每周的新闻复盘交给 Gemini 的定时操作；Claude 只在改规则、改代码和做重大判断时用。
 **原则**：每月按规则决策，每日只做监控；绝大多数日子应当是"⚪ 无事"。
 
 **决策卡（手机打开）**：<https://zdq-0630.github.io/market-monitor/> —— 最上面是买卖信号（买 / 持有 / 防守），下面是离每个触发还有多远、预测引擎的参考区间和概率、历史图。只整理规则状态和统计事实，不是投资建议。
@@ -8,11 +8,11 @@
 ## 每天发生什么
 | 新加坡时间 | 谁 | 做什么 |
 |---|---|---|
-| 07:37（周二–周六），备用 11:17、13:47 | GitHub Actions | 拉取 FRED 宏观/信用数据和 ETF 价格 → 计算指标 → 对照 `config/ips.yaml` 规则 → 写入 `reports/` 和 `data/` 并提交；备用定时在当天已有完整运行时自动跳过 |
-| 16:23（周二–周六） | Claude 定时任务「美股规则复核」 | 读取 `reports/latest.json`，按报警等级决定检索多少，给出规则状态、一级数据、抄底框架得分和建仓提醒（见 `CLAUDE_TASK.md`） |
-| 09:47（周六） | Claude 定时任务「每周市场复盘」 | 一周回顾、面试素材、【Claude 研判】概率判断和打分 |
+| 05:30 左右（周二–周六） | GitHub Actions，由 Cloudflare 准点触发 | 拉取 FRED 宏观/信用数据和 ETF 价格 → 计算指标 → 对照 `config/ips.yaml` 规则 → 预测、决策卡、买卖信号 → 写入 `reports/`、`data/`、`docs/` 并提交。数据没到时，Cloudflare 在 06:30、07:30、09:30 再触发，GitHub 自己的定时每小时兜底 |
+| 同一次运行 | `signals/notify.py` | 每周最后一个交易日之后发一条买卖信号；信号变化、到期、大跌大涨、一级数据公布时加发一条。做法是开一条 issue 并 @ 仓库主人，由 GitHub 发邮件和手机推送 |
+| 周日 | Gemini 定时操作 | 市场复盘（新闻和解读），不参与规则判断 |
 
-注意：GitHub 的定时运行经常比 07:37 晚 4–8 小时，偶尔超过 12 小时，所以另设两次备用定时，Claude 的规则复核放在下午 16:23。
+每周必有一条消息，所以周六上午没收到，就说明系统出了问题。
 
 ## 报警等级
 - 🔴 **红色（规则触发，需要行动）**：抄底阶梯越过新档位；"两把钥匙"降风险规则触发或解除
@@ -27,7 +27,7 @@
 - `data/state.json`：规则状态（同一档位只报警一次）
 - `reports/latest.json`、`reports/daily/*.md`：机器摘要和每日日报（含抄底框架的数据维度 `framework` 和技术位置 `technical`）
 - `forecast/`：可打分的预测引擎（规格、模型、账本、打分），与 IPS 规则分开，见 `forecast/README.md`
-- `signals/`：买卖信号（`build.py` → `docs/signal.json`、`reports/signal_latest.md`、`data/signal_log.csv`），历史检验在 `signals/research/`
+- `signals/`：买卖信号（`notify.py` 发消息；`build.py` → `docs/signal.json`、`reports/signal_latest.md`、`data/signal_log.csv`），历史检验在 `signals/research/`
 - `config/events.yaml`：FOMC、CPI、非农、PCE 的官方日期，用来判断昨晚有没有大事
 - `dashboard/build.py`：把规则状态、预测和历史序列整理成 `docs/dashboard.json`
 - `docs/`：决策卡网页（GitHub Pages，`main` 分支的 `/docs` 目录）；页面打开时读取最新的 `dashboard.json`
@@ -37,7 +37,7 @@
 1. 在 GitHub 新建仓库（公开仓库的 Actions 分钟数不限；私有仓库在免费计划下每月 2,000 分钟，本任务每月约用 45 分钟）。
 2. 上传本文件夹全部内容（包括 `.github/workflows/daily.yml`）。
 3. 推送代码后工作流会自动运行一次（也可在 **Actions → daily-monitor → Run workflow** 手动运行），确认 `reports/` 下生成了文件。
-4. 把仓库地址告诉 Claude，用于设置每日定时任务。
+4. 在 GitHub 的 Settings → Notifications 里打开 Participating 的邮件或手机通知，才收得到买卖信号。
 
 ## 已知限制
 - yfinance 是非官方接口，在 GitHub 的共享 IP 上可能被限流；失败时会回退到 Stooq（未做股息复权），并写入 `data_issues`。

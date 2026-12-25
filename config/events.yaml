@@ -8,10 +8,10 @@
 checked_on: "2026-12-25"
 covers_until: "2027-12-22"
 types:
-  FOMC: {name: "美联储议息结果", time_et: "14:00"}
-  CPI: {name: "CPI 通胀", time_et: "08:30"}
-  NFP: {name: "非农就业", time_et: "08:30"}
-  PCE: {name: "PCE 通胀", time_et: "08:30"}
+  FOMC: {name: "美联储议息结果", time_et: "14:00", url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"}
+  CPI: {name: "CPI 通胀", time_et: "08:30", url: "https://www.bls.gov/news.release/cpi.nr0.htm"}
+  NFP: {name: "非农就业", time_et: "08:30", url: "https://www.bls.gov/news.release/empsit.nr0.htm"}
+  PCE: {name: "PCE 通胀", time_et: "08:30", url: "https://www.bea.gov/data/income-saving/personal-income"}
 events:
   FOMC: ["2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17"]
   CPI: ["2027-01-13", "2027-02-11", "2027-03-10", "2027-04-13", "2027-05-12", "2027-06-10", "2027-07-14",

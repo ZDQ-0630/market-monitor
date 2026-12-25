@@ -10,6 +10,7 @@ import yaml
 
 from forecast import calendar as cal
 from signals import build as S
+from signals import notify as N
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 12, 24, 22, 0, tzinfo=dt.timezone.utc)
@@ -162,21 +163,12 @@ def test_signal_change_shock_vix_release_and_near_protect_notify():
 
     out, _ = _eval(_dash(end="2027-01-08"), log=[_row(data_date="2027-01-07")])
     r = out["alert"]["reasons"]
-    assert r[0]["code"] == "release_NFP" and r[0]["needs_search"] and out["calendar"]["released"][0]["sgt"] == "2027-01-08 21:30"
+    assert r[0]["code"] == "release_NFP" and r[0]["url"].startswith("https://www.bls.gov/") and out["calendar"]["released"][0]["sgt"] == "2027-01-08 21:30"
 
     out, _ = _eval(_dash(credit=0.93), log=[_row(credit_gap="0.85")])
     assert [x["code"] for x in out["alert"]["reasons"]] == ["near_protect"]
     out, _ = _eval(_dash(credit=0.95), log=[_row(credit_gap="0.93")])
     assert not out["alert"]["notify"]
-
-
-def test_events_that_arrived_after_the_daily_alert_are_reported_next_day():
-    prev = {"data_date": "2026-12-23", "events": "大跌：QQQ 单日 -4.6%"}
-    out, _ = _eval(log=[_row(**prev, run_at_utc="2026-12-23T21:31:00Z")])         # 新加坡 05:31：赶上了
-    assert not out["alert"]["notify"]
-    out, row = _eval(log=[_row(**prev, run_at_utc="2026-12-24T03:00:00Z")])       # 新加坡 11:00：晚了
-    assert [r["code"] for r in out["alert"]["reasons"]] == ["late"] and "-4.6%" in out["alert"]["reasons"][0]["title"]
-    assert row["events"] == ""                                                    # 补报不会再被补报
 
 
 def test_ladder_item_lasts_a_week_and_keeps_the_combined_multiple():
@@ -226,6 +218,44 @@ def test_build_writes_files_and_one_log_row_per_data_date(tmp_path):
     assert rows[0]["run_at_utc"] == "2026-12-24T22:00:00Z"
     text = (tmp_path / S.OUT_MD).read_text(encoding="utf-8")
     assert text.startswith("# ⚪ 持有") and "不是持牌投资建议" in text
+
+
+class _Resp:
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return {"html_url": "https://github.com/o/r/issues/7"}
+
+
+def test_notify_sends_weekly_and_each_event_once(tmp_path, monkeypatch):
+    posts = []
+    monkeypatch.setattr(N.requests, "post", lambda url, **k: posts.append((url, k["json"])) or _Resp())
+    env = {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "o/r", "GITHUB_REPOSITORY_OWNER": "o"}
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "data").mkdir()
+
+    def go(out, e=env):
+        (tmp_path / "docs/signal.json").write_text(json.dumps(out), encoding="utf-8")
+        return N.run(tmp_path, e)
+
+    week, _ = _eval(log=[_row()])                                       # 12-24 是那一周最后一个交易日（周五休市）
+    assert go(week, {}) is None and not posts                           # 本地没有令牌：只打印，不记成已发
+    assert go(week) and go(week) is None and len(posts) == 1            # 重跑不重复发
+    title, body = posts[0][1]["title"], posts[0][1]["body"]
+    assert title.startswith("🟢 买：建仓第一半") and body.startswith("@o ") and "**预测**" in body and "**本周**：QQQ" in body
+
+    calm, _ = _eval(_dash(end="2026-12-28"), log=[_row(data_date="2026-12-24")])
+    assert go(calm) is None and len(posts) == 1                         # 平常日子不发
+    drop, _ = _eval(_dash(end="2026-12-29", closes=[600.0] * 259 + [570.0], first=BOUGHT), log=[_row(data_date="2026-12-28", signal="hold", items="")])
+    assert go(drop) and "大跌：QQQ 单日 -5.0%｜信号不变：持有" in posts[1][1]["title"] and "**预测**" not in posts[1][1]["body"]
+    drop["alert"]["reasons"].append({"code": "macro_key", "title": "晚到的数据", "history": None})
+    assert go(drop) and "晚到的数据" in posts[2][1]["title"] and "大跌" not in posts[2][1]["body"]   # 同一天晚到的新事件补发，旧的不重复
+    assert go(drop) is None
+    jobs, _ = _eval(_dash(end="2027-01-08", first=BOUGHT), log=[_row(data_date="2027-01-07", signal="hold", items="")])
+    assert go(jobs) and posts[3][1]["title"].startswith("⚪ 持有") and len(posts) == 4   # 周五碰上非农：合成一条周报
+    assert "非农就业已公布，数字见[官方发布](https://www.bls.gov/" in posts[3][1]["body"]
+    assert json.loads((tmp_path / N.STATE).read_text()) == {"weekly": "2027-01-08", "alert": {"date": "2027-01-08", "codes": ["release_NFP"]}}
 
 
 def test_playbook_matches_what_the_messages_quote():

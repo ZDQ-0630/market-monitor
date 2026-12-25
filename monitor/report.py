@@ -37,10 +37,10 @@ def _rule_status(st: dict, ladder_levels: list | None) -> list[str]:
 def _policy_line(fw: dict) -> str:
     pol, d = fw.get("policy"), fw["dims"]
     if not pol:
-        return "- 政策：今天没读到 Kalshi，以 Claude 定时任务复核为准；主线由 Claude 定时任务判断"
+        return "- 政策：今天没读到 Kalshi，程序不计分；主线要看新闻，程序不判断"
     return (f"- 政策{_mark(d.get('policy'))}：Kalshi {pol['meeting_date']} 会议加息概率 {pol['hike_prob']:.0%}"
             f"（< {pol['threshold']:.0%} 才满足，读取于 {pol['read_at_utc']}）；"
-            f"程序可算的 5 项得分 {fw.get('auto_score')}/5；主线由 Claude 定时任务判断")
+            f"程序可算的 5 项得分 {fw.get('auto_score')}/5；主线要看新闻，程序不判断")
 
 
 def to_markdown(run_date: str, level: str, alerts: list, px: dict, macro: dict, st: dict, issues: list,
