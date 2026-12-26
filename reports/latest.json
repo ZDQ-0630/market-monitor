@@ -1,12 +1,13 @@
 {
-  "run_at_utc": "2026-12-25T07:38:21Z",
-  "run_date_sgt": "2026-12-25",
+  "run_at_utc": "2026-12-26T02:39:25Z",
+  "run_date_sgt": "2026-12-26",
   "level": "yellow",
   "alerts": [
     {
       "level": "yellow",
       "code": "ONE_KEY",
-      "msg": "只有一把钥匙转动（趋势钥匙），不行动，继续观察"
+      "msg": "只有一把钥匙转动（趋势钥匙），不行动，继续观察",
+      "repeat": true
     }
   ],
   "etf": {
@@ -16,12 +17,12 @@
       "high": 312.2085876464844,
       "drawdown": -0.10194653197596082,
       "ret_1d": 0.005342572900120635,
-      "ma200": 282.7058298492432,
+      "ma200": 282.70583053588865,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": 0.0016292474643071486
+      "close_vs_ma_month": 0.0016292420043779732
     },
     "VOO": {
       "as_of": "2026-12-24",
@@ -29,7 +30,7 @@
       "high": 714.017333984375,
       "drawdown": -0.04668982071144412,
       "ret_1d": 0.00783247888273464,
-      "ma200": 673.6856579589844,
+      "ma200": 673.6856585693359,
       "below_ma200": false,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
@@ -42,12 +43,12 @@
       "high": 758.3365478515625,
       "drawdown": -0.10219278131279386,
       "ret_1d": 0.005286030532177133,
-      "ma200": 686.6288107299805,
+      "ma200": 686.6288110351562,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": 0.001281851688738067
+      "close_vs_ma_month": 0.0012818427010568012
     },
     "SPY": {
       "as_of": "2026-12-24",
@@ -60,7 +61,7 @@
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": false,
-      "close_vs_ma_month": 0.01704658350908539
+      "close_vs_ma_month": 0.017046574980145168
     },
     "SOXX": {
       "as_of": "2026-12-24",
@@ -68,12 +69,12 @@
       "high": 217.86004638671875,
       "drawdown": -0.34930705809544915,
       "ret_1d": -0.00957179018542098,
-      "ma200": 163.05203468322753,
+      "ma200": 163.0520349884033,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.11610575867608952
+      "close_vs_ma_month": -0.1161057460619318
     },
     "SMH": {
       "as_of": "2026-12-24",
@@ -120,12 +121,12 @@
       "high": 92.50950622558594,
       "drawdown": -0.09652526274171769,
       "ret_1d": 0.0075949958528098716,
-      "ma200": 84.37552715301514,
+      "ma200": 84.37552688598633,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.0011900018690651493
+      "close_vs_ma_month": -0.0011900200821473028
     },
     "SCHG": {
       "as_of": "2026-12-24",
@@ -133,12 +134,12 @@
       "high": 36.87074661254883,
       "drawdown": -0.08436900732454633,
       "ret_1d": 0.0065592546213679714,
-      "ma200": 33.65606274604797,
+      "ma200": 33.65606272697449,
       "below_ma200": false,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": 0.011358298021806545
+      "close_vs_ma_month": 0.011358321137011407
     }
   },
   "macro": {
@@ -207,8 +208,8 @@
       "meeting_date": "2027-01-27",
       "announce_at_utc": "2027-01-27T19:00:00Z",
       "event_ticker": "KXFEDDECISION-27JAN",
-      "hike_prob": 0.89,
-      "total_prob": 1.015,
+      "hike_prob": 0.9,
+      "total_prob": 1.025,
       "threshold": 0.5,
       "met": false,
       "bins": [
@@ -247,10 +248,10 @@
           "label": "Hike 25bps",
           "label_zh": "加息 25bp",
           "kind": "hike",
-          "prob": 0.875,
-          "yes_bid": 0.87,
-          "yes_ask": 0.88,
-          "last": 0.87
+          "prob": 0.885,
+          "yes_bid": 0.88,
+          "yes_ask": 0.89,
+          "last": 0.88
         },
         {
           "ticker": "KXFEDDECISION-27JAN-H26",
@@ -260,20 +261,20 @@
           "prob": 0.015,
           "yes_bid": 0.01,
           "yes_ask": 0.02,
-          "last": 0.01
+          "last": 0.02
         }
       ],
       "method": "买一卖一中间价；缺报价或价差大于 0.10 时用最近成交价",
       "source": "Kalshi Fed 议息结果市场（公开接口）",
       "url": "https://kalshi.com/markets/kxfeddecision",
-      "read_at_utc": "2026-12-25T07:38:21Z"
+      "read_at_utc": "2026-12-26T02:39:25Z"
     },
     "auto_score": 4
   },
   "technical": {
     "as_of": "2026-12-24",
-    "rsi14": 56.87573358312164,
-    "vs_ma200": -0.008430732564742582,
+    "rsi14": 56.87573357839631,
+    "vs_ma200": -0.008430733005450719,
     "ma50_above_ma200": false,
     "days_above_ma200": 0,
     "dd_52w": -0.10219278131279386
@@ -298,7 +299,7 @@
     ]
   },
   "data_issues": [
-    "同日重跑：价格数据与本日上次运行相同（截至 2026-12-24），报警沿用本日上次结果"
+    "价格数据日期未更新（2026-12-24），可能是美股休市或数据源延迟；以下报警沿用上次结果"
   ],
   "sources": {
     "VIXCLS": "FRED API",
