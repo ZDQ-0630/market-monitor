@@ -8,17 +8,12 @@
     "trend": true,
     "macro": false
   },
-  "last_data_date": "2026-12-28",
+  "last_data_date": "2026-12-29",
   "last_alerts": [
     {
       "level": "yellow",
       "code": "ONE_KEY",
       "msg": "只有一把钥匙转动（趋势钥匙），不行动，继续观察"
-    },
-    {
-      "level": "yellow",
-      "code": "MA200_SCHG",
-      "msg": "SCHG 收盘跌破 200 日均线"
     }
   ]
 }
