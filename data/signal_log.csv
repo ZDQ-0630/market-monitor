@@ -3,3 +3,4 @@ data_date,run_at_utc,signal,items,trend_on,macro_on,protect,credit_gap,vix,QQQ,Q
 2026-12-28,2026-12-28T21:31:47Z,buy,entry_1,True,False,False,0.551,14.82,678.67,279.49,679.22,
 2026-12-29,2026-12-29T21:31:55Z,buy,entry_1,True,False,False,0.538,15.43,674.72,277.83,676.87,
 2026-12-30,2026-12-30T21:31:47Z,buy,entry_1,True,False,False,0.525,15.55,669.63,275.75,670.86,
+2026-12-31,2026-12-31T21:31:57Z,buy,entry_1,True,False,False,0.572,16.82,662.52,272.84,665.01,

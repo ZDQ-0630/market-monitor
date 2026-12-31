@@ -8,22 +8,12 @@
     "trend": true,
     "macro": false
   },
-  "last_data_date": "2026-12-30",
+  "last_data_date": "2026-12-31",
   "last_alerts": [
     {
       "level": "yellow",
       "code": "ONE_KEY",
       "msg": "只有一把钥匙转动（趋势钥匙），不行动，继续观察"
-    },
-    {
-      "level": "yellow",
-      "code": "MA200_VOO",
-      "msg": "VOO 收盘跌破 200 日均线"
-    },
-    {
-      "level": "yellow",
-      "code": "MA200_SPY",
-      "msg": "SPY 收盘跌破 200 日均线"
     }
   ]
 }
