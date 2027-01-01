@@ -1,12 +1,13 @@
 {
-  "run_at_utc": "2026-12-31T21:31:42Z",
-  "run_date_sgt": "2027-01-01",
+  "run_at_utc": "2027-01-01T16:06:16Z",
+  "run_date_sgt": "2027-01-02",
   "level": "yellow",
   "alerts": [
     {
       "level": "yellow",
       "code": "ONE_KEY",
-      "msg": "只有一把钥匙转动（趋势钥匙），不行动，继续观察"
+      "msg": "只有一把钥匙转动（趋势钥匙），不行动，继续观察",
+      "repeat": true
     }
   ],
   "etf": {
@@ -16,12 +17,12 @@
       "high": 312.2085876464844,
       "drawdown": -0.12609708017759924,
       "ret_1d": -0.010553050451892587,
-      "ma200": 283.3316143798828,
+      "ma200": 283.33161422729495,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.025306666165460956
+      "close_vs_ma_month": -0.025306676791661653
     },
     "VOO": {
       "as_of": "2026-12-31",
@@ -29,7 +30,7 @@
       "high": 714.017333984375,
       "drawdown": -0.06863604269279888,
       "ret_1d": -0.008720114053116235,
-      "ma200": 675.0195657348632,
+      "ma200": 675.0195669555665,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
@@ -42,7 +43,7 @@
       "high": 758.3365478515625,
       "drawdown": -0.12635093032476097,
       "ret_1d": -0.01061778190899132,
-      "ma200": 688.1445895385742,
+      "ma200": 688.1445889282227,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
@@ -55,7 +56,7 @@
       "high": 776.5582275390625,
       "drawdown": -0.06844078461825043,
       "ret_1d": -0.008497707448512748,
-      "ma200": 734.2945874023437,
+      "ma200": 734.2945864868165,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
@@ -68,12 +69,12 @@
       "high": 217.86004638671875,
       "drawdown": -0.37726076708842526,
       "ret_1d": -0.01560012364689245,
-      "ma200": 163.60668910980223,
+      "ma200": 163.6066891860962,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.1540777861358419
+      "close_vs_ma_month": -0.15407777406358758
     },
     "SMH": {
       "as_of": "2026-12-31",
@@ -81,12 +82,12 @@
       "high": 666.8936767578125,
       "drawdown": -0.35366007571030345,
       "ret_1d": -0.013954353065622316,
-      "ma200": 528.7642185974121,
+      "ma200": 528.7642161560059,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.17321027408555034
+      "close_vs_ma_month": -0.17321024020732267
     },
     "IGV": {
       "as_of": "2026-12-31",
@@ -120,12 +121,12 @@
       "high": 92.50950622558594,
       "drawdown": -0.1211713653134584,
       "ret_1d": -0.010226398151111815,
-      "ma200": 84.5154573059082,
+      "ma200": 84.51545745849609,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.028436795447927432
+      "close_vs_ma_month": -0.02843680430604889
     },
     "SCHG": {
       "as_of": "2026-12-31",
@@ -138,7 +139,7 @@
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.017101031517980814
+      "close_vs_ma_month": -0.01710103713416833
     }
   },
   "macro": {
@@ -146,14 +147,14 @@
       "VIXCLS": "2026-12-30",
       "VXVCLS": "2026-12-30",
       "BAMLH0A0HYM2": "2026-12-30",
-      "T10Y3M": "2026-12-30",
+      "T10Y3M": "2026-12-31",
       "DFII10": "2026-12-30",
       "DGS10": "2026-12-30",
       "NFCI": "2026-12-25",
       "SAHMREALTIME": "2026-11-01",
       "DTWEXBGS": "2026-12-24",
       "ICSA": "2026-12-26",
-      "BAA10Y": "2026-12-29"
+      "BAA10Y": "2026-12-30"
     },
     "vix": 16.82,
     "vix3m": 19.12,
@@ -163,9 +164,9 @@
     "hy_oas_chg_20d": 0.050000000000000266,
     "hy_oas_12m_mean": 2.9879761904761906,
     "hy_oas_vs_12m_mean": 0.5720238095238095,
-    "baa10y": 1.57,
-    "baa10y_vs_12m_mean": -0.040238095238095184,
-    "t10y3m": 0.6,
+    "baa10y": 1.59,
+    "baa10y_vs_12m_mean": -0.019682539682539524,
+    "t10y3m": 0.75,
     "real_10y": 2.9,
     "ust_10y": 5.06,
     "nfci": -0.458,
@@ -207,7 +208,7 @@
       "meeting_date": "2027-01-27",
       "announce_at_utc": "2027-01-27T19:00:00Z",
       "event_ticker": "KXFEDDECISION-27JAN",
-      "hike_prob": 0.91,
+      "hike_prob": 0.92,
       "total_prob": 1.015,
       "threshold": 0.5,
       "met": false,
@@ -237,19 +238,19 @@
           "label": "Fed maintains rate",
           "label_zh": "维持不变",
           "kind": "hold",
-          "prob": 0.095,
-          "yes_bid": 0.09,
-          "yes_ask": 0.1,
-          "last": 0.1
+          "prob": 0.085,
+          "yes_bid": 0.08,
+          "yes_ask": 0.09,
+          "last": 0.09
         },
         {
           "ticker": "KXFEDDECISION-27JAN-H25",
           "label": "Hike 25bps",
           "label_zh": "加息 25bp",
           "kind": "hike",
-          "prob": 0.895,
-          "yes_bid": 0.89,
-          "yes_ask": 0.9,
+          "prob": 0.905,
+          "yes_bid": 0.9,
+          "yes_ask": 0.91,
           "last": 0.9
         },
         {
@@ -266,14 +267,14 @@
       "method": "买一卖一中间价；缺报价或价差大于 0.10 时用最近成交价",
       "source": "Kalshi Fed 议息结果市场（公开接口）",
       "url": "https://kalshi.com/markets/kxfeddecision",
-      "read_at_utc": "2026-12-31T21:31:42Z"
+      "read_at_utc": "2027-01-01T16:06:16Z"
     },
     "auto_score": 4
   },
   "technical": {
     "as_of": "2026-12-31",
-    "rsi14": 49.217027625847,
-    "vs_ma200": -0.0372371888072337,
+    "rsi14": 49.21702763365108,
+    "vs_ma200": -0.03723718795330888,
     "ma50_above_ma200": false,
     "days_above_ma200": 0,
     "dd_52w": -0.12635093032476097
@@ -297,7 +298,9 @@
       }
     ]
   },
-  "data_issues": [],
+  "data_issues": [
+    "价格数据日期未更新（2026-12-31），可能是美股休市或数据源延迟；以下报警沿用上次结果"
+  ],
   "sources": {
     "VIXCLS": "FRED API",
     "VXVCLS": "FRED API",
