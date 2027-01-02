@@ -1,5 +1,5 @@
 {
-  "run_at_utc": "2027-01-02T02:56:32Z",
+  "run_at_utc": "2027-01-02T07:13:26Z",
   "run_date_sgt": "2027-01-02",
   "level": "yellow",
   "alerts": [
@@ -22,7 +22,7 @@
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.025306666165460956
+      "close_vs_ma_month": -0.025306676791661653
     },
     "VOO": {
       "as_of": "2026-12-31",
@@ -35,7 +35,7 @@
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": false,
-      "close_vs_ma_month": -0.0059121795621468465
+      "close_vs_ma_month": -0.005912188632023474
     },
     "QQQ": {
       "as_of": "2026-12-31",
@@ -43,12 +43,12 @@
       "high": 758.3365478515625,
       "drawdown": -0.12635093032476097,
       "ret_1d": -0.01061778190899132,
-      "ma200": 688.1445889282227,
+      "ma200": 688.1445895385742,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.025660604750410876
+      "close_vs_ma_month": -0.025660578512887056
     },
     "SPY": {
       "as_of": "2026-12-31",
@@ -56,12 +56,12 @@
       "high": 776.5582275390625,
       "drawdown": -0.06844078461825043,
       "ret_1d": -0.008497707448512748,
-      "ma200": 734.2945864868165,
+      "ma200": 734.2945855712891,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": false,
-      "close_vs_ma_month": -0.006063438288277712
+      "close_vs_ma_month": -0.006063463293697113
     },
     "SOXX": {
       "as_of": "2026-12-31",
@@ -69,12 +69,12 @@
       "high": 217.86004638671875,
       "drawdown": -0.37726076708842526,
       "ret_1d": -0.01560012364689245,
-      "ma200": 163.60668910980223,
+      "ma200": 163.60668922424315,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.1540777861358419
+      "close_vs_ma_month": -0.15407778211175716
     },
     "SMH": {
       "as_of": "2026-12-31",
@@ -82,12 +82,12 @@
       "high": 666.8936767578125,
       "drawdown": -0.35366007571030345,
       "ret_1d": -0.013954353065622316,
-      "ma200": 528.7642185974121,
+      "ma200": 528.7642161560059,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.17321027408555034
+      "close_vs_ma_month": -0.17321024020732267
     },
     "IGV": {
       "as_of": "2026-12-31",
@@ -121,12 +121,12 @@
       "high": 92.50950622558594,
       "drawdown": -0.1211713653134584,
       "ret_1d": -0.010226398151111815,
-      "ma200": 84.51545726776124,
+      "ma200": 84.51545745849609,
       "below_ma200": true,
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.0284367688735625
+      "close_vs_ma_month": -0.028436777731684293
     },
     "SCHG": {
       "as_of": "2026-12-31",
@@ -139,7 +139,7 @@
       "crossed_below_ma200": false,
       "last_month_end": "2026-11",
       "trend_below_ma_month_end": true,
-      "close_vs_ma_month": -0.017101031517980814
+      "close_vs_ma_month": -0.017101020285605895
     }
   },
   "macro": {
@@ -261,20 +261,20 @@
           "prob": 0.015,
           "yes_bid": 0.01,
           "yes_ask": 0.02,
-          "last": 0.02
+          "last": 0.01
         }
       ],
       "method": "买一卖一中间价；缺报价或价差大于 0.10 时用最近成交价",
       "source": "Kalshi Fed 议息结果市场（公开接口）",
       "url": "https://kalshi.com/markets/kxfeddecision",
-      "read_at_utc": "2027-01-02T02:56:32Z"
+      "read_at_utc": "2027-01-02T07:13:26Z"
     },
     "auto_score": 4
   },
   "technical": {
     "as_of": "2026-12-31",
-    "rsi14": 49.217027625846086,
-    "vs_ma200": -0.03723718795330888,
+    "rsi14": 49.21702762602543,
+    "vs_ma200": -0.0372371888072337,
     "ma50_above_ma200": false,
     "days_above_ma200": 0,
     "dd_52w": -0.12635093032476097
